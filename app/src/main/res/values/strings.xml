@@ -1361,6 +1361,8 @@
     <string name="physical_keyboard__system_settings__summary_not_attached">Only available when keyboard is attached</string>
     <string name="physical_keyboard__show_on_screen_keyboard__title">Show on-screen keyboard</string>
     <string name="physical_keyboard__show_on_screen_keyboard__summary">Show on-screen keyboard while using physical keyboard</string>
+    <string name="physical_keyboard__show_smartbar_only__title">Show only the Smartbar</string>
+    <string name="physical_keyboard__show_smartbar_only__summary">While using the physical keyboard, show the suggestions, the microphone and the quick actions without the keys</string>
 
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Back up &amp; Restore</string>

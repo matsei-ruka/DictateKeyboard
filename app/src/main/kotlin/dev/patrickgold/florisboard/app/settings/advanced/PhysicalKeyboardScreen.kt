@@ -69,5 +69,12 @@ fun PhysicalKeyboardScreen() = FlorisScreen {
             title = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__title),
             summary = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__summary),
         )
+        SwitchPreference(
+            pref = prefs.physicalKeyboard.showSmartbarOnly,
+            modifier = Modifier.settingsSearchAnchor("physical_keyboard__show_smartbar_only__title"),
+            title = stringRes(R.string.physical_keyboard__show_smartbar_only__title),
+            summary = stringRes(R.string.physical_keyboard__show_smartbar_only__summary),
+            enabledIf = { prefs.physicalKeyboard.showOnScreenKeyboard isEqualTo false },
+        )
     }
 }

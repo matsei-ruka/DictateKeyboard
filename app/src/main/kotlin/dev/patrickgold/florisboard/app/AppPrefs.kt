@@ -1697,6 +1697,13 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "physical_keyboard__show_on_screen_keyboard",
             default = false,
         )
+        // The Smartbar without the keys under it, for devices built around a hardware keyboard. A
+        // preference of its own rather than a third value of the one above, so nobody's existing
+        // choice has to be migrated; "Show on-screen keyboard" wins when both are on.
+        val showSmartbarOnly = boolean(
+            key = "physical_keyboard__show_smartbar_only",
+            default = false,
+        )
     }
 
     val smartbar = Smartbar()

@@ -572,6 +572,8 @@
     <string name="setup__finish_up__finish_btn">Inizia la personalizzazione</string>
     <!-- Physical keyboard -->
     <string name="physical_keyboard__system_settings__title">Impostazioni tastiera fisica</string>
+    <string name="physical_keyboard__show_smartbar_only__title">Mostra solo la Smartbar</string>
+    <string name="physical_keyboard__show_smartbar_only__summary">Con la tastiera fisica, mostra i suggerimenti, il microfono e le azioni rapide senza i tasti</string>
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Backup &amp; Ripristino</string>
     <string name="backup_and_restore__back_up__title">Backup dei dati</string>

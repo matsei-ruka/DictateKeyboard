@@ -33,6 +33,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethod
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.inline.InlinePresentationSpec
@@ -53,6 +54,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.input.InputFeedbackController
+import dev.patrickgold.florisboard.ime.keyboard.PhysicalKeyboardUi
 import dev.patrickgold.florisboard.ime.keyboard.isFullscreenInputRequired
 import dev.patrickgold.florisboard.ime.landscapeinput.ExtractedInputRootView
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
@@ -300,7 +302,11 @@ class FlorisImeService : LifecycleInputMethodService() {
             resourcesContext = createConfigurationContext(config)
         }
 
-        prefs.physicalKeyboard.showOnScreenKeyboard.asFlow().collectIn(lifecycleScope) {
+        combine(
+            prefs.physicalKeyboard.showOnScreenKeyboard.asFlow(),
+            prefs.physicalKeyboard.showSmartbarOnly.asFlow(),
+            prefs.smartbar.enabled.asFlow(),
+        ) { _, _, _ -> }.collectIn(lifecycleScope) {
             updateInputViewShown()
         }
 
@@ -479,9 +485,33 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onEvaluateInputViewShown(): Boolean {
         val config = resources.configuration
-        return super.onEvaluateInputViewShown()
-            || config.keyboard == Configuration.KEYBOARD_NOKEYS
-            || prefs.physicalKeyboard.showOnScreenKeyboard.get()
+        val ui = PhysicalKeyboardUi.evaluate(
+            systemShowsInputView = super.onEvaluateInputViewShown() ||
+                config.keyboard == Configuration.KEYBOARD_NOKEYS,
+            showOnScreenKeyboard = prefs.physicalKeyboard.showOnScreenKeyboard.get(),
+            showSmartbarOnly = prefs.physicalKeyboard.showSmartbarOnly.get(),
+            smartbarEnabled = prefs.smartbar.enabled.get(),
+        )
+        // Published here because this is where the platform asks, on every configuration change and
+        // every updateInputViewShown(): the window composes the Smartbar alone from it, and the keyboard
+        // manager handles the hardware keys the strip has to know about.
+        keyboardManager.physicalKeyboardUi.value = ui
+        return ui.isInputViewShown
+    }
+
+    /**
+     * The platform refuses every implicit show request while a hardware keyboard is attached — a tap
+     * into a text field is one — unless the system-wide "Show on-screen keyboard" setting is on. With
+     * only the Smartbar asked for, that refusal would leave the strip unreachable, so it is overruled
+     * for exactly that case. Fullscreen (extract) mode keeps the platform's reasoning: not shown
+     * implicitly unless it already is.
+     */
+    override fun onShowInputRequested(flags: Int, configChange: Boolean): Boolean {
+        if (super.onShowInputRequested(flags, configChange)) return true
+        if (!onEvaluateInputViewShown()) return false
+        if (keyboardManager.physicalKeyboardUi.value != PhysicalKeyboardUi.SMARTBAR_ONLY) return false
+        val implicit = (flags and InputMethod.SHOW_EXPLICIT) == 0
+        return !(implicit && !configChange && onEvaluateFullscreenMode() && !isInputViewShown)
     }
 
     /**

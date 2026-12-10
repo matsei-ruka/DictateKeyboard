@@ -19,6 +19,7 @@ package dev.patrickgold.florisboard.ime.keyboard
 import android.content.Context
 import android.icu.lang.UCharacter
 import android.os.SystemClock
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.compose.runtime.getValue
@@ -2301,7 +2302,17 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
+    /**
+     * What is on screen while a hardware keyboard is in use, as the service last decided it (see
+     * [PhysicalKeyboardUi] and FlorisImeService.onEvaluateInputViewShown). [PhysicalKeyboardUi.FULL]
+     * whenever no hardware keyboard is in the way, so everything that does not care can ignore it.
+     */
+    val physicalKeyboardUi = MutableStateFlow(PhysicalKeyboardUi.FULL)
+
     fun onHardwareKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (physicalKeyboardUi.value == PhysicalKeyboardUi.SMARTBAR_ONLY && onSmartbarOnlyHardwareKeyDown(keyCode, event)) {
+            return true
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 handleHardwareKeyboardSpace()
@@ -2317,6 +2328,63 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
             else -> return false
         }
+    }
+
+    /**
+     * The hardware keys that need the keyboard's attention while only the Smartbar is shown. With the
+     * strip on screen the user is reading its suggestions and relying on its corrections, so a word
+     * typed on the hardware keyboard has to end the way one typed on the screen does:
+     *
+     * - A punctuation mark straight after a word passes the corrector first, as the on-screen
+     *   punctuation keys do (the space bar already did, see [handleHardwareKeyboardSpace]).
+     * - A backspace straight after a silent correction puts the typed word back (issue #295), and any
+     *   other key lets that chance go, like on the screen.
+     *
+     * Everything else is left to the app, exactly as without the Smartbar: letters are not composed
+     * here, the app writes them and [EditorInstance] picks the word up from the selection update.
+     * Returns true when the key was consumed.
+     */
+    private fun onSmartbarOnlyHardwareKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event == null || KeyEvent.isModifierKey(keyCode)) return false
+        if (keyCode == KeyEvent.KEYCODE_DEL) {
+            if (event.hasNoModifiers() && event.repeatCount == 0 && undoAutoCorrection()) return true
+            pendingExpansion = null
+            pendingAutoCorrection = null
+            return false
+        }
+        pendingExpansion = null
+        pendingAutoCorrection = null
+        if (event.repeatCount != 0 || event.isCtrlPressed || event.isMetaPressed) return false
+        if (keyCode == KeyEvent.KEYCODE_SPACE || keyCode == KeyEvent.KEYCODE_ENTER) return false
+        // The character the key writes with the modifiers that are down — Alt and Sym reach the
+        // punctuation on keyboards that have no key of its own for it. A dead key writes nothing yet.
+        val codePoint = event.unicodeChar
+        if (codePoint == 0 || (codePoint and KeyCharacterMap.COMBINING_ACCENT) != 0) return false
+        if (!PhysicalKeyboardUi.mayEndWord(codePoint)) return false
+        return handleHardwareKeyboardPunctuation(String(Character.toChars(codePoint)))
+    }
+
+    /**
+     * A punctuation mark typed on the hardware keyboard while only the Smartbar is shown: the same steps
+     * as the on-screen punctuation keys (see [onInputKeyUp]), written by the keyboard instead of the app
+     * so the correction lands in front of it. Returns false, leaving the key to the app, when there is
+     * no word to end and no correction whose space it would take — then there is nothing to do here.
+     */
+    private fun handleHardwareKeyboardPunctuation(text: String): Boolean {
+        if (activeInternalField() != null) return false
+        if (activeState.keyVariation == KeyVariation.PASSWORD) return false
+        val content = editorInstance.activeContent
+        if (content.selection.isSelectionMode) return false
+        val composing = content.composingText
+        // Read before endOfWord lets the correction go (issue #428).
+        val spaceConfirmedCorrection = lastWordCorrection?.let { boundaryAfter(it) } == " "
+        if (composing.isEmpty() && !spaceConfirmedCorrection) return false
+        // An address runs through its @, its dots and its slashes (issue #318): not a word boundary.
+        if (text.length == 1 && nlpManager.continuesWord(composing, text[0])) return false
+        if (expandSnippet(text)) return true
+        endOfWord()
+        editorInstance.commitChar(text, spaceConfirmedCorrection)
+        return true
     }
 
     fun onHardwareKeyUp(keyCode: Int, event: KeyEvent?): Boolean {

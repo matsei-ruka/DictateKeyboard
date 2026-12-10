@@ -75,6 +75,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardInputLayout
 import dev.patrickgold.florisboard.ime.editor.EditingPanel
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
+import dev.patrickgold.florisboard.ime.keyboard.PhysicalKeyboardUi
 import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
 import dev.patrickgold.florisboard.ime.media.MediaInputLayout
 import dev.patrickgold.florisboard.ime.sheet.BottomSheetWindow
@@ -211,6 +212,10 @@ private fun ImeInnerWindow() {
 
     val state by keyboardManager.activeState.collectAsState()
     val windowSpec by windowController.activeWindowSpec.collectAsState()
+    // A hardware keyboard is in use and only the Smartbar was asked for: the strip goes on screen
+    // without the keys, whichever layout would otherwise fill this slot.
+    val physicalKeyboardUi by keyboardManager.physicalKeyboardUi.collectAsState()
+    val smartbarOnly = physicalKeyboardUi == PhysicalKeyboardUi.SMARTBAR_ONLY
     // Classic keyboard-less dictation layout (issue #125): replaces the typing keyboard in the TEXT
     // slot when enabled. In SWIPE mode a horizontal swipe flips to the modern keyboard and back.
     val legacyLayout by prefs.dictate.legacyLayout.collectAsState()
@@ -253,6 +258,9 @@ private fun ImeInnerWindow() {
         Column {
             when (state.imeUiMode) {
                 ImeUiMode.TEXT -> when {
+                    // The keys are in the user's hands, and so is the dictation UI's job: the Smartbar
+                    // has the microphone. Ahead of the legacy layouts, which would fill the screen.
+                    smartbarOnly -> TextInputLayout(showKeyboard = false)
                     // Locked to the classic dictation UI – the typing keyboard is never shown.
                     legacyLayout == DictateLegacyLayout.LOCKED ->
                         ProvideActualLayoutDirection { LegacyDictateLayout() }
