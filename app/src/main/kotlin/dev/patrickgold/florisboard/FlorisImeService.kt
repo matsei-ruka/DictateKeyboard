@@ -529,6 +529,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     override fun onFinishInput() {
         flogInfo { "(no args)" }
         super.onFinishInput()
+        keyboardManager.hardwareLongPress.reset()
         editorInstance.handleFinishInput()
         NlpInlineAutofill.clearInlineSuggestions()
     }

@@ -30,10 +30,13 @@ import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.settings.search.settingsSearchAnchor
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
+import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
 import org.florisboard.lib.compose.stringRes
 
+@OptIn(ExperimentalJetPrefDatastoreUi::class)
 @Composable
 fun PhysicalKeyboardScreen() = FlorisScreen {
     title = stringRes(R.string.physical_keyboard__title)
@@ -68,6 +71,23 @@ fun PhysicalKeyboardScreen() = FlorisScreen {
             modifier = Modifier.settingsSearchAnchor("physical_keyboard__show_on_screen_keyboard__title"),
             title = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__title),
             summary = stringRes(R.string.physical_keyboard__show_on_screen_keyboard__summary),
+        )
+        SwitchPreference(
+            pref = prefs.physicalKeyboard.longPressAlt,
+            modifier = Modifier.settingsSearchAnchor("physical_keyboard__long_press_alt__title"),
+            title = stringRes(R.string.physical_keyboard__long_press_alt__title),
+            summary = stringRes(R.string.physical_keyboard__long_press_alt__summary),
+        )
+        DialogSliderPreference(
+            prefs.physicalKeyboard.longPressAltDelay,
+            modifier = Modifier.settingsSearchAnchor("physical_keyboard__long_press_alt_delay__title"),
+            title = stringRes(R.string.physical_keyboard__long_press_alt_delay__title),
+            valueLabel = { stringRes(R.string.unit__milliseconds__symbol, "v" to it) },
+            summary = { stringRes(R.string.unit__milliseconds__symbol, "v" to it) },
+            min = 150,
+            max = 1000,
+            stepIncrement = 25,
+            enabledIf = { prefs.physicalKeyboard.longPressAlt isEqualTo true },
         )
     }
 }

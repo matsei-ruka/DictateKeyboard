@@ -2301,7 +2301,14 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
+    /** Long press on a physical key types its Alt character (Settings → Physical keyboard). */
+    val hardwareLongPress = HardwareLongPress(
+        isEnabled = { prefs.physicalKeyboard.longPressAlt.get() },
+        delayMs = { prefs.physicalKeyboard.longPressAltDelay.get().toLong() },
+    )
+
     fun onHardwareKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (hardwareLongPress.onKeyDown(keyCode, event)) return true
         when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 handleHardwareKeyboardSpace()
@@ -2320,6 +2327,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     fun onHardwareKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        hardwareLongPress.onKeyUp(keyCode, event)
         when (keyCode) {
             KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> {
                 inputEventDispatcher.sendUp(TextKeyData.SHIFT)

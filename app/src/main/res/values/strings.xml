@@ -1361,6 +1361,9 @@
     <string name="physical_keyboard__system_settings__summary_not_attached">Only available when keyboard is attached</string>
     <string name="physical_keyboard__show_on_screen_keyboard__title">Show on-screen keyboard</string>
     <string name="physical_keyboard__show_on_screen_keyboard__summary">Show on-screen keyboard while using physical keyboard</string>
+    <string name="physical_keyboard__long_press_alt__title">Long press for Alt symbol</string>
+    <string name="physical_keyboard__long_press_alt__summary">Hold a letter key to type the symbol printed on it (e.g. hold M for “.”), without pressing Alt</string>
+    <string name="physical_keyboard__long_press_alt_delay__title">Long press delay</string>
 
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Back up &amp; Restore</string>

@@ -572,6 +572,9 @@
     <string name="setup__finish_up__finish_btn">Inizia la personalizzazione</string>
     <!-- Physical keyboard -->
     <string name="physical_keyboard__system_settings__title">Impostazioni tastiera fisica</string>
+    <string name="physical_keyboard__long_press_alt__title">Pressione prolungata per il simbolo Alt</string>
+    <string name="physical_keyboard__long_press_alt__summary">Tieni premuto un tasto lettera per scrivere il simbolo stampato sopra (es. tieni premuto M per “.”), senza premere Alt</string>
+    <string name="physical_keyboard__long_press_alt_delay__title">Durata della pressione prolungata</string>
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Backup &amp; Ripristino</string>
     <string name="backup_and_restore__back_up__title">Backup dei dati</string>

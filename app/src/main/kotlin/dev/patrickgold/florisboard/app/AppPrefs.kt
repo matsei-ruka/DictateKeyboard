@@ -1697,6 +1697,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "physical_keyboard__show_on_screen_keyboard",
             default = false,
         )
+        val longPressAlt = boolean(
+            key = "physical_keyboard__long_press_alt",
+            default = false,
+        )
+        val longPressAltDelay = int(
+            key = "physical_keyboard__long_press_alt_delay",
+            default = 300,
+        )
     }
 
     val smartbar = Smartbar()
