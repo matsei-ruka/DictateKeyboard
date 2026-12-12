@@ -1361,6 +1361,20 @@
     <string name="physical_keyboard__system_settings__summary_not_attached">Only available when keyboard is attached</string>
     <string name="physical_keyboard__show_on_screen_keyboard__title">Show on-screen keyboard</string>
     <string name="physical_keyboard__show_on_screen_keyboard__summary">Show on-screen keyboard while using physical keyboard</string>
+    <string name="physical_keyboard__app_shortcuts__title">Sym + letter app shortcuts</string>
+    <string name="physical_keyboard__app_shortcuts__summary">Hold Sym and press a letter to open the app assigned to it, wherever you are. Outside a text field you can also tap Sym and then the letter</string>
+    <string name="physical_keyboard__app_shortcuts_assign__title">Assign apps to letters</string>
+    <string name="physical_keyboard__app_shortcuts_assign__summary">Choose which app each Sym + letter opens</string>
+    <string name="physical_keyboard__app_shortcuts__key">Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__not_assigned">Not assigned</string>
+    <string name="physical_keyboard__app_shortcuts__note">Shortcuts work whenever Dictate is the active keyboard, on the home screen too. In a text field, a letter without an app keeps its usual Sym behavior.</string>
+    <string name="physical_keyboard__app_shortcuts__pick_title">Choose the app for Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__remove">Remove shortcut</string>
+    <string name="physical_keyboard__app_shortcuts__search">Search apps</string>
+    <string name="physical_keyboard__app_shortcuts__no_apps">No apps match \"{search_term}\"</string>
+    <string name="physical_keyboard__app_shortcuts__armed_toast">Press a letter to open its app</string>
+    <string name="physical_keyboard__app_shortcuts__unassigned_toast">No app assigned to Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__launch_failed_toast">Could not open the app for Sym + {letter}</string>
 
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Back up &amp; Restore</string>

@@ -25,6 +25,8 @@ import android.inputmethodservice.ExtractEditText
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.os.SystemClock
+import android.text.InputType
 import android.util.Size
 import android.view.KeyEvent
 import android.view.View
@@ -53,6 +55,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.editor.EditorRange
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.input.InputFeedbackController
+import dev.patrickgold.florisboard.ime.keyboard.SymAppShortcutTracker
 import dev.patrickgold.florisboard.ime.keyboard.isFullscreenInputRequired
 import dev.patrickgold.florisboard.ime.landscapeinput.ExtractedInputRootView
 import dev.patrickgold.florisboard.ime.landscapeinput.LandscapeInputUiMode
@@ -247,6 +250,7 @@ class FlorisImeService : LifecycleInputMethodService() {
     private val prefs by FlorisPreferenceStore
     val editorInstance by editorInstance()
     private val keyboardManager by keyboardManager()
+    private val symAppShortcuts = SymAppShortcutTracker()
     private val nlpManager by nlpManager()
     private val subtypeManager by subtypeManager()
     private val themeManager by themeManager()
@@ -667,10 +671,93 @@ class FlorisImeService : LifecycleInputMethodService() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (onSymAppShortcutKeyDown(keyCode, event)) return true
         return keyboardManager.onHardwareKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (onSymAppShortcutKeyUp(keyCode)) return true
         return keyboardManager.onHardwareKeyUp(keyCode, event) || super.onKeyUp(keyCode, event)
+    }
+
+    /**
+     * Sym + letter app shortcuts (SymAppShortcutTracker). Asked before anything else sees the key, and
+     * only while the preference is on and at least one letter has an app; otherwise Sym is untouched.
+     * The platform hands the keyboard hardware keys whenever it is bound, also with no text field
+     * focused (the input type is then TYPE_NULL), which is what lets the shortcut work from anywhere.
+     */
+    private fun onSymAppShortcutKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (event == null) return false
+        if (!prefs.physicalKeyboard.appShortcutsEnabled.get()) {
+            symAppShortcuts.disarm()
+            return false
+        }
+        val shortcuts = prefs.physicalKeyboard.appShortcuts.get()
+        if (shortcuts.isEmpty) return false
+        val outcome = symAppShortcuts.onKeyDown(
+            keyCode = keyCode,
+            repeatCount = event.repeatCount,
+            symMetaOn = event.isSymPressed,
+            otherModifiersOn = event.isAltPressed || event.isCtrlPressed || event.isMetaPressed,
+            inTextField = isTextFieldFocused(),
+            nowMs = SystemClock.uptimeMillis(),
+            shortcuts = shortcuts,
+        )
+        return applySymAppShortcutOutcome(outcome)
+    }
+
+    private fun onSymAppShortcutKeyUp(keyCode: Int): Boolean {
+        return applySymAppShortcutOutcome(symAppShortcuts.onKeyUp(keyCode, SystemClock.uptimeMillis()))
+    }
+
+    private fun isTextFieldFocused(): Boolean {
+        val info = currentInputEditorInfo ?: return false
+        return currentInputConnection != null && info.inputType != InputType.TYPE_NULL
+    }
+
+    private fun applySymAppShortcutOutcome(outcome: SymAppShortcutTracker.Outcome): Boolean {
+        return when (outcome) {
+            SymAppShortcutTracker.Outcome.PassThrough -> false
+            SymAppShortcutTracker.Outcome.Consume,
+            SymAppShortcutTracker.Outcome.Disarmed -> true
+            SymAppShortcutTracker.Outcome.Armed -> {
+                showShortToastSync(R.string.physical_keyboard__app_shortcuts__armed_toast)
+                true
+            }
+            is SymAppShortcutTracker.Outcome.Unassigned -> {
+                showShortToastSync(
+                    R.string.physical_keyboard__app_shortcuts__unassigned_toast,
+                    "letter" to outcome.letter.uppercaseChar().toString(),
+                )
+                true
+            }
+            is SymAppShortcutTracker.Outcome.Launch -> {
+                launchShortcutApp(outcome.letter, outcome.packageName)
+                true
+            }
+        }
+    }
+
+    /** Starts [pkg] through its launcher entry. A keyboard is not an activity, hence NEW_TASK. */
+    private fun launchShortcutApp(letter: Char, pkg: String) {
+        val launched = try {
+            val intent = packageManager.getLaunchIntentForPackage(pkg)
+            if (intent != null) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                startActivity(intent)
+                true
+            } else {
+                false
+            }
+        } catch (e: Exception) {
+            flogError { "Sym + $letter could not start $pkg: " + e.message }
+            false
+        }
+        if (!launched) {
+            showShortToastSync(
+                R.string.physical_keyboard__app_shortcuts__launch_failed_toast,
+                "letter" to letter.uppercaseChar().toString(),
+            )
+        }
     }
 }
