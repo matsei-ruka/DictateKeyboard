@@ -58,6 +58,7 @@ import dev.patrickgold.florisboard.app.settings.about.ProjectLicenseScreen
 import dev.patrickgold.florisboard.app.settings.about.ThirdPartyLicensesScreen
 import dev.patrickgold.florisboard.app.settings.advanced.BackupScreen
 import dev.patrickgold.florisboard.app.settings.advanced.OtherScreen
+import dev.patrickgold.florisboard.app.settings.advanced.PhysicalKeyboardAppShortcutsScreen
 import dev.patrickgold.florisboard.app.settings.advanced.PhysicalKeyboardScreen
 import dev.patrickgold.florisboard.app.settings.advanced.RestoreScreen
 import dev.patrickgold.florisboard.app.settings.clipboard.ClipboardScreen
@@ -298,6 +299,10 @@ object Routes {
         object PhysicalKeyboard
 
         @Serializable
+        @Deeplink("settings/other/physical-keyboard/app-shortcuts")
+        object PhysicalKeyboardAppShortcuts
+
+        @Serializable
         @Deeplink("settings/other/backup")
         object Backup
 
@@ -470,6 +475,7 @@ object Routes {
 
             composableWithDeepLink(Settings.Other::class) { OtherScreen() }
             composableWithDeepLink(Settings.PhysicalKeyboard::class) { PhysicalKeyboardScreen() }
+            composableWithDeepLink(Settings.PhysicalKeyboardAppShortcuts::class) { PhysicalKeyboardAppShortcutsScreen() }
             composableWithDeepLink(Settings.Backup::class) { BackupScreen() }
             composableWithDeepLink(Settings.Restore::class) { RestoreScreen() }
 

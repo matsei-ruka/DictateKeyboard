@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.LocalNavController
+import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.settings.search.settingsSearchAnchor
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.jetpref.datastore.ui.Preference
@@ -39,6 +41,7 @@ fun PhysicalKeyboardScreen() = FlorisScreen {
     title = stringRes(R.string.physical_keyboard__title)
 
     val context = LocalContext.current
+    val navController = LocalNavController.current
     val physicalKeyboardAttached by remember {
         mutableStateOf(context.resources.configuration.keyboard != Configuration.KEYBOARD_NOKEYS)
     }
@@ -75,6 +78,18 @@ fun PhysicalKeyboardScreen() = FlorisScreen {
             title = stringRes(R.string.physical_keyboard__show_smartbar_only__title),
             summary = stringRes(R.string.physical_keyboard__show_smartbar_only__summary),
             enabledIf = { prefs.physicalKeyboard.showOnScreenKeyboard isEqualTo false },
+        )
+        SwitchPreference(
+            pref = prefs.physicalKeyboard.appShortcutsEnabled,
+            modifier = Modifier.settingsSearchAnchor("physical_keyboard__app_shortcuts__title"),
+            title = stringRes(R.string.physical_keyboard__app_shortcuts__title),
+            summary = stringRes(R.string.physical_keyboard__app_shortcuts__summary),
+        )
+        Preference(
+            title = stringRes(R.string.physical_keyboard__app_shortcuts_assign__title),
+            summary = stringRes(R.string.physical_keyboard__app_shortcuts_assign__summary),
+            onClick = { navController.navigate(Routes.Settings.PhysicalKeyboardAppShortcuts) },
+            enabledIf = { prefs.physicalKeyboard.appShortcutsEnabled isEqualTo true },
         )
     }
 }

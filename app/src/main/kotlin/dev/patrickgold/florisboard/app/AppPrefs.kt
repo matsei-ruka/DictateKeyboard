@@ -44,6 +44,7 @@ import dev.patrickgold.florisboard.dictate.provider.DictateProxyType
 import dev.patrickgold.florisboard.dictate.provider.ProviderAccounts
 import dev.patrickgold.florisboard.dictate.sticker.StickerHistory
 import dev.patrickgold.florisboard.dictate.sticker.StickerPackSettings
+import dev.patrickgold.florisboard.ime.keyboard.HardwareAppShortcuts
 import dev.patrickgold.florisboard.ime.clipboard.CLIPBOARD_HISTORY_NUM_GRID_COLUMNS_AUTO
 import dev.patrickgold.florisboard.ime.clipboard.ClipboardSyncBehavior
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
@@ -1703,6 +1704,17 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val showSmartbarOnly = boolean(
             key = "physical_keyboard__show_smartbar_only",
             default = false,
+        )
+        // Sym + letter opens an app, from wherever the keyboard is bound (HardwareAppShortcuts,
+        // SymAppShortcutTracker). Off by default: until it is switched on, Sym is not looked at at all.
+        val appShortcutsEnabled = boolean(
+            key = "physical_keyboard__app_shortcuts_enabled",
+            default = false,
+        )
+        val appShortcuts = custom(
+            key = "physical_keyboard__app_shortcuts",
+            default = HardwareAppShortcuts.Empty,
+            serializer = HardwareAppShortcuts.Serializer,
         )
     }
 

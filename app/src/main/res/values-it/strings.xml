@@ -574,6 +574,20 @@
     <string name="physical_keyboard__system_settings__title">Impostazioni tastiera fisica</string>
     <string name="physical_keyboard__show_smartbar_only__title">Mostra solo la Smartbar</string>
     <string name="physical_keyboard__show_smartbar_only__summary">Con la tastiera fisica, mostra i suggerimenti, il microfono e le azioni rapide senza i tasti</string>
+    <string name="physical_keyboard__app_shortcuts__title">Scorciatoie app Sym + lettera</string>
+    <string name="physical_keyboard__app_shortcuts__summary">Tieni premuto Sym e premi una lettera per aprire l\'app associata, ovunque ti trovi. Fuori da un campo di testo puoi anche premere Sym e poi la lettera</string>
+    <string name="physical_keyboard__app_shortcuts_assign__title">Associa app alle lettere</string>
+    <string name="physical_keyboard__app_shortcuts_assign__summary">Scegli quale app apre ogni Sym + lettera</string>
+    <string name="physical_keyboard__app_shortcuts__key">Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__not_assigned">Non assegnata</string>
+    <string name="physical_keyboard__app_shortcuts__note">Le scorciatoie funzionano ogni volta che Dictate è la tastiera attiva, anche nella schermata Home. In un campo di testo, una lettera senza app mantiene il normale comportamento di Sym.</string>
+    <string name="physical_keyboard__app_shortcuts__pick_title">Scegli l\'app per Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__remove">Rimuovi scorciatoia</string>
+    <string name="physical_keyboard__app_shortcuts__search">Cerca app</string>
+    <string name="physical_keyboard__app_shortcuts__no_apps">Nessuna app corrisponde a \"{search_term}\"</string>
+    <string name="physical_keyboard__app_shortcuts__armed_toast">Premi una lettera per aprire la sua app</string>
+    <string name="physical_keyboard__app_shortcuts__unassigned_toast">Nessuna app assegnata a Sym + {letter}</string>
+    <string name="physical_keyboard__app_shortcuts__launch_failed_toast">Impossibile aprire l\'app per Sym + {letter}</string>
     <!-- Back up & Restore -->
     <string name="backup_and_restore__title">Backup &amp; Ripristino</string>
     <string name="backup_and_restore__back_up__title">Backup dei dati</string>
