@@ -56,6 +56,10 @@ fun TextInputLayout(
     // Initial pass, and everything above the keys scrolls sideways — rewording prompts, candidates,
     // autofill chips — and would never get a drag of its own if that reached up here (#290).
     keyboardModifier: Modifier = Modifier,
+    // False while a hardware keyboard is in use and only the Smartbar is wanted (see
+    // PhysicalKeyboardUi). The keys still come up for the keyboard's own fields below, because a
+    // hardware key types into the app, never into a search or the translate bar.
+    showKeyboard: Boolean = true,
 ) {
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
@@ -96,16 +100,17 @@ fun TextInputLayout(
         }
         // Called in the same place whether a field is open or not, so opening one does not rebuild it.
         Smartbar(showPromptRow = !fieldOpen)
+        val keysShown = showKeyboard || fieldOpen
         // The recent-emoji row (#340) sits between the Smartbar and the keys, exactly where a number row
         // would. Not while a field is open — its taps are character keys and would land in the field,
         // and the field has already made the keyboard taller — and not over the actions overflow, which
         // replaces the keys with a grid of its own.
-        if (!fieldOpen && !state.isActionsOverflowVisible && emojiRowVisible()) {
+        if (keysShown && !fieldOpen && !state.isActionsOverflowVisible && emojiRowVisible()) {
             EmojiRow()
         }
         if (state.isActionsOverflowVisible) {
             QuickActionsOverflowPanel()
-        } else {
+        } else if (keysShown) {
             Box(modifier = keyboardModifier) {
                 val incognitoDisplayMode by prefs.keyboard.incognitoDisplayMode.collectAsState()
                 val showIncognitoIcon = evaluator.state.isIncognitoMode &&
