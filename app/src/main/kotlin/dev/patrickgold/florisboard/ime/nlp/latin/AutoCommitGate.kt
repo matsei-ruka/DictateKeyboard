@@ -92,4 +92,68 @@ object AutoCommitGate {
         if (tapCount <= 0) return false
         return totalCost <= budgetPerTap(strength) * tapCount
     }
+
+    /**
+     * True when [fix] may replace [typed] silently although there is **no tap evidence** at all — a
+     * hardware keyboard, or a word whose taps were lost — under [strength]. Both are fold keys.
+     *
+     * The touch budget above cannot speak here, and this path used to ignore the setting altogether:
+     * any frequent dictionary word one edit away was swapped in, which on a physical keyboard is exactly
+     * the "names and foreign words get rewritten" failure the setting exists to prevent. Without
+     * positions, the shape of the edit is the only evidence left, so the levels become:
+     *
+     *  - [AutoCorrectStrength.CAUTIOUS]: nothing is swapped silently — every fix stays a tap away.
+     *  - [AutoCorrectStrength.BALANCED]: only edits a typing hand actually makes — two neighbouring
+     *    letters swapped, a key next to the intended one on a QWERTY board, a doubled letter dropped or
+     *    added, or accents restored.
+     *  - [AutoCorrectStrength.AGGRESSIVE]: any single edit, the rule this path always had.
+     *
+     * The caller still applies its own conditions (frequency, nothing else extends the word); this only
+     * narrows them.
+     */
+    fun allowsWithoutTouch(typed: String, fix: String, strength: AutoCorrectStrength): Boolean = when (strength) {
+        AutoCorrectStrength.CAUTIOUS -> false
+        AutoCorrectStrength.BALANCED -> isClearSlip(typed.lowercase(), fix.lowercase())
+        AutoCorrectStrength.AGGRESSIVE -> true
+    }
+
+    private val QWERTY_ROWS = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+    /** Whether [a] and [b] are different keys touching each other on a QWERTY board. */
+    internal fun areQwertyNeighbours(a: Char, b: Char): Boolean {
+        if (a == b) return false
+        val ra = QWERTY_ROWS.indexOfFirst { a in it }
+        val rb = QWERTY_ROWS.indexOfFirst { b in it }
+        if (ra < 0 || rb < 0) return false
+        val ca = QWERTY_ROWS[ra].indexOf(a)
+        val cb = QWERTY_ROWS[rb].indexOf(b)
+        return when (rb - ra) {
+            0 -> kotlin.math.abs(ca - cb) == 1
+            // Each row sits about half a key to the right of the one above it.
+            1 -> cb == ca || cb == ca - 1
+            -1 -> cb == ca || cb == ca + 1
+            else -> false
+        }
+    }
+
+    /** Whether turning [typed] into [fix] is one of the slips a typing hand makes (see [allowsWithoutTouch]). */
+    internal fun isClearSlip(typed: String, fix: String): Boolean {
+        if (typed == fix) return true // only accents differed, and the fold took them away
+        if (typed.length == fix.length) {
+            val diffs = typed.indices.filter { typed[it] != fix[it] }
+            return when (diffs.size) {
+                1 -> areQwertyNeighbours(typed[diffs[0]], fix[diffs[0]])
+                2 -> diffs[1] == diffs[0] + 1 &&
+                    typed[diffs[0]] == fix[diffs[1]] && typed[diffs[1]] == fix[diffs[0]]
+                else -> false
+            }
+        }
+        val (longer, shorter) = if (typed.length > fix.length) typed to fix else fix to typed
+        if (longer.length != shorter.length + 1) return false
+        // One letter more or fewer — a slip only when it is a doubled letter (helo/hello, hhello/hello).
+        val i = longer.indices.firstOrNull { it >= shorter.length || longer[it] != shorter[it] } ?: return false
+        if (longer.removeRange(i, i + 1) != shorter) return false
+        val c = longer[i]
+        return (i > 0 && longer[i - 1] == c) || (i + 1 < longer.length && longer[i + 1] == c)
+    }
 }

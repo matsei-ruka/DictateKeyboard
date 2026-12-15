@@ -1308,8 +1308,37 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             ?.takeIf { prefs.wordLearningIsOn }
             ?.let { lang -> runCatching { LearnedWordsStore.snapshot(appContext, lang) }.getOrNull() }
 
-    private suspend fun isInUserDictionary(word: String, subtype: Subtype): Boolean =
-        userVocabularyFor(subtype)?.lowercase?.contains(word.trim().lowercase()) == true
+    /**
+     * True if [word] is in the user's personal dictionary for [subtype]'s locale — or, with multilingual
+     * typing on, for the locale of any other configured keyboard language. A name saved while typing
+     * English is the user's word in Italian too; asking only the active locale had the corrector rewrite
+     * it the moment the other subtype was active.
+     */
+    private suspend fun isInUserDictionary(word: String, subtype: Subtype): Boolean {
+        val lower = word.trim().lowercase()
+        if (userVocabularyFor(subtype)?.lowercase?.contains(lower) == true) return true
+        for ((_, other) in otherLanguageSubtypes(subtype)) {
+            if (userVocabularyFor(other)?.lowercase?.contains(lower) == true) return true
+        }
+        return false
+    }
+
+    /**
+     * Words whose auto-correction the user took back during this run of the keyboard, folded and
+     * lowercased. Taking a correction back is the plainest thing a user can say about a word, but the
+     * learner only promotes it on the third sighting and a rejection counts two — so the very same word
+     * typed again a minute later used to be corrected again, which reads as the keyboard not listening.
+     * Held in memory only: the learner keeps the durable record, this only bridges the gap until it
+     * promotes the word. Deliberately not part of [isKnownWord], which the learner also asks: a word
+     * known that way would never be counted again, and so never promoted.
+     */
+    private val keptThisSession = ConcurrentHashMap.newKeySet<String>()
+
+    /** Remembers that the user took back the correction of [word] (see [keptThisSession]). */
+    fun keepRejectedCorrection(word: String) {
+        val key = word.trim().lowercase()
+        if (key.isNotEmpty()) keptThisSession.add(key)
+    }
 
     override val providerId = ProviderId
 
@@ -1483,6 +1512,105 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         maxCandidateCount: Int,
         allowPossiblyOffensive: Boolean,
         isPrivateSession: Boolean,
+    ): List<SuggestionCandidate> {
+        val candidates = suggestAll(subtype, content, maxCandidateCount)
+        // A word whose correction was taken back earlier in this session is offered fixes, never given
+        // one silently again (see [keptThisSession]). Only the auto-commit flag is touched: the learner
+        // still has to see the word as unknown, or it could never promote it.
+        val typed = content.composingText.trim().lowercase()
+        if (typed.isEmpty() || typed !in keptThisSession) return candidates
+        return candidates.map { candidate ->
+            if (candidate.isEligibleForAutoCommit && candidate is WordSuggestionCandidate) {
+                candidate.copy(isEligibleForAutoCommit = false)
+            } else {
+                candidate
+            }
+        }
+    }
+
+    private suspend fun suggestAll(
+        subtype: Subtype,
+        content: EditorContent,
+        maxCandidateCount: Int,
+    ): List<SuggestionCandidate> {
+        val others = otherLanguageSubtypes(subtype)
+        if (others.isEmpty()) return suggestIn(subtype, content, maxCandidateCount)
+        // Multilingual typing with more than one language that has a dictionary: every language offers
+        // its own candidates and [MultilingualSuggestions] folds them into one strip, led by the language
+        // the last few words were written in.
+        val activeLang = dictLangFor(subtype) ?: return suggestIn(subtype, content, maxCandidateCount)
+        val lists = ArrayList<Pair<String, List<SuggestionCandidate>>>(others.size + 1)
+        lists.add(activeLang to suggestIn(subtype, content, maxCandidateCount))
+        for ((lang, other) in others) {
+            currentCoroutineContext().ensureActive()
+            lists.add(lang to suggestIn(other, content, maxCandidateCount))
+        }
+        val langs = lists.map { it.first }
+        val recent = recentWordLanguages(content, langs)
+        val leading = MultilingualSuggestions.recentLanguage(recent, langs)
+        return MultilingualSuggestions.merge(
+            lists = lists,
+            leading = leading ?: activeLang,
+            offset = if (leading == null) MultilingualSuggestions.UNDECIDED_OFFSET else MultilingualSuggestions.OTHER_LANGUAGE_OFFSET,
+            maxCount = maxCandidateCount,
+            keyOf = { it.text.toString().lowercase() },
+            confidenceOf = { it.confidence },
+            isEligible = { it.isEligibleForAutoCommit },
+            demote = { candidate ->
+                (candidate as? WordSuggestionCandidate)?.copy(isEligibleForAutoCommit = false) ?: candidate
+            },
+        )
+    }
+
+    /**
+     * One configured subtype for each *other* language that multilingual typing accepts and that has a
+     * dictionary, paired with that language — empty when multilingual typing is off or only one language
+     * is in play, which keeps the single-language path exactly as it was.
+     */
+    private fun otherLanguageSubtypes(subtype: Subtype): List<Pair<String, Subtype>> {
+        if (!prefs.suggestion.multilingualTyping.get()) return emptyList()
+        val active = dictLangFor(subtype) ?: return emptyList()
+        val out = LinkedHashMap<String, Subtype>()
+        runCatching {
+            subtypeManager.subtypes.forEach { s ->
+                val lang = dictLangFor(s)
+                if (lang != null && lang != active && lang !in out) out[lang] = s
+            }
+        }
+        return out.map { (lang, s) -> lang to s }
+    }
+
+    /**
+     * For each of the last [MultilingualSuggestions.RECENT_WORDS] words before the one being composed,
+     * oldest first, the languages among [langs] whose dictionary knows it.
+     */
+    private suspend fun recentWordLanguages(content: EditorContent, langs: List<String>): List<Set<String>> {
+        var before = content.textBeforeSelection.removeSuffix(content.composingText)
+        val words = ArrayList<String>(MultilingualSuggestions.RECENT_WORDS)
+        while (words.size < MultilingualSuggestions.RECENT_WORDS) {
+            before = before.trimEnd()
+            val word = before.takeLastWhile { DictFold.isWordChar(it) || it == '\'' }
+            if (word.isEmpty()) {
+                // Punctuation between words: step over it rather than stopping, a comma says nothing
+                // about the language. Anything else (a line of symbols) ends the walk.
+                val punct = before.takeLastWhile { it in ",;:.!?¿¡\"()«»“”‘’-" }
+                if (punct.isEmpty()) break
+                before = before.dropLast(punct.length)
+                continue
+            }
+            before = before.dropLast(word.length)
+            words.add(word)
+        }
+        val indexes = langs.map { it to lowerIndexForLang(it) }
+        return words.asReversed().map { word ->
+            indexes.filter { (_, index) -> index.freq.containsKey(index.fold(word)) }.mapTo(HashSet()) { it.first }
+        }
+    }
+
+    private suspend fun suggestIn(
+        subtype: Subtype,
+        content: EditorContent,
+        maxCandidateCount: Int,
     ): List<SuggestionCandidate> {
         // Word completion: prefix-match the word being composed against the dictionary, most frequent
         // first (issue #127 follow-up).
@@ -2099,7 +2227,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 // A dropped or doubled letter: the beam cannot see it and the taps say nothing either way,
                 // so keep the conservative classic rule.
                 touchCorrections != null -> !hadCandidatesBefore
-                else -> !hadCandidatesBefore && !distance1Empty
+                // No tap evidence at all (a hardware keyboard): the classic rule, narrowed by the strength
+                // setting to the edits a hand actually makes — it used to ignore the setting entirely.
+                else -> !hadCandidatesBefore && !distance1Empty && corrections.firstOrNull()?.let { fix ->
+                    AutoCommitGate.allowsWithoutTouch(
+                        typed = index.fold(word),
+                        fix = index.fold(fix),
+                        strength = prefs.correction.autoCorrectStrength.get(),
+                    )
+                } == true
             }
             // Keep the exact typed word tappable, left-most, to bypass the auto-correction (issue #150) —
             // and also when nothing will be auto-committed but the word is clearly finished rather than

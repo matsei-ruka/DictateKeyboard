@@ -575,6 +575,19 @@ class NlpManager(context: Context) {
     }
 
     /**
+     * The user took back the auto-correction of [word]: it is not to be swapped out silently again for
+     * the rest of this session, even before the learner has seen it often enough to promote it. Works
+     * with word learning off too — this is about not repeating a correction the user just refused.
+     */
+    fun keepRejectedCorrection(word: String) {
+        if (word.isBlank()) return
+        scope.launch {
+            val provider = providers.withLock { it[LatinLanguageProvider.ProviderId] }?.provider
+            (provider as? LatinLanguageProvider)?.keepRejectedCorrection(word)
+        }
+    }
+
+    /**
      * Counts a tap on the suggestion strip as a use of that word (issue #375).
      *
      * Same tail as [learnFinishedWord] — promote when the ladder says so, then refresh the strip — but
