@@ -63,6 +63,7 @@ import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordOrigin
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.latin.DictFold
+import dev.patrickgold.florisboard.ime.nlp.latin.HardwareKeyTrace
 import dev.patrickgold.florisboard.ime.nlp.latin.TouchTrace
 import dev.patrickgold.florisboard.ime.nlp.latin.WordLearningGate
 import dev.patrickgold.florisboard.ime.nlp.math.MathSuggestionCandidate
@@ -1118,6 +1119,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         // dictionary word by construction, which is exactly what that reasoning treats as a typo.
         val restored = correction.replaced.trim()
         if (restored.isNotEmpty()) {
+            // And not again in this session, whatever the learner makes of it.
+            nlpManager.keepRejectedCorrection(restored)
             nlpManager.learnFinishedWord(
                 word = restored,
                 origin = WordOrigin.TYPED,
@@ -2313,6 +2316,18 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (physicalKeyboardUi.value == PhysicalKeyboardUi.SMARTBAR_ONLY && onSmartbarOnlyHardwareKeyDown(keyCode, event)) {
             return true
         }
+        // A Backspace straight after an auto-correction puts the typed word back, as it does on the
+        // on-screen keys (issue #295). Only a plain Backspace: with a modifier held it means something
+        // else to the app. [undoAutoCorrection] checks that the correction is still what stands before
+        // the cursor, so a Backspace after anything else was typed falls through to a normal delete.
+        if (keyCode == KeyEvent.KEYCODE_DEL && event != null && event.repeatCount == 0 &&
+            !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed && undoAutoCorrection()
+        ) {
+            return true
+        }
+        // Any other key lets that chance go, as on the screen.
+        if (!KeyEvent.isModifierKey(keyCode)) pendingAutoCorrection = null
+        noteHardwareKeyForTrace(keyCode, event)
         when (keyCode) {
             KeyEvent.KEYCODE_SPACE -> {
                 handleHardwareKeyboardSpace()
@@ -2385,6 +2400,23 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         endOfWord()
         editorInstance.commitChar(text, spaceConfirmedCorrection)
         return true
+    }
+
+    /**
+     * Records a physical keystroke in [TouchTrace], so a word typed on a hardware keyboard counts as
+     * typed for word learning (issue #318) exactly like one typed on the screen. The trace already
+     * accepts a character without a tap position — it keeps the character and drops only the spatial
+     * evidence — but nothing on the hardware path ever handed it one, so [offerFinishedWordForLearning]
+     * found an empty trace and every hardware-typed word was treated like pasted text.
+     */
+    private fun noteHardwareKeyForTrace(keyCode: Int, event: KeyEvent?) {
+        val char = event?.takeIf { !it.isCtrlPressed && !it.isMetaPressed }?.unicodeChar ?: 0
+        when (HardwareKeyTrace.actionFor(keyCode, char, KeyEvent.isModifierKey(keyCode))) {
+            HardwareKeyTrace.Action.APPEND -> TouchTrace.commit(char.toChar().toString())
+            HardwareKeyTrace.Action.POP -> TouchTrace.pop()
+            HardwareKeyTrace.Action.RESET -> TouchTrace.reset()
+            HardwareKeyTrace.Action.NONE -> Unit
+        }
     }
 
     fun onHardwareKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
