@@ -2869,4 +2869,9 @@
     <string name="translate__missing" comment="{language} is one or more language names">{language} is not downloaded</string>
     <string name="translate__failed">Translation failed</string>
     <string name="translate__unsupported">Translation is not available on this device</string>
+    <string name="dictate__ptt_copied_to_clipboard">Copied to clipboard</string>
+    <string name="dictate__ptt_copy_failed">Couldn\'t copy the dictated text</string>
+    <string name="dictate__ptt_mic_permission">Dictate needs the microphone permission to dictate</string>
+    <string name="dictate__ptt_notification_channel">Push-to-talk dictation</string>
+    <string name="dictate__ptt_notification_recording">Dictate is recording</string>
 </resources>
