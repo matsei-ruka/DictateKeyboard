@@ -333,3 +333,22 @@ class ImeDictationSink(context: Context) : DictationSink {
             TextKeyData(type = KeyType.ENTER_EDITING, code = KeyCode.ENTER, label = "enter")
     }
 }
+
+/**
+ * Sink for a hardware-PTT dictation started with no text field focused ([DictateController.OutputTarget.CLIPBOARD]).
+ * Nothing is written while recording or transcribing; [DictateController] puts the finished text on the
+ * clipboard itself.
+ */
+class ClipboardDictationSink : DictationSink {
+    override fun commitText(text: String, verify: Boolean): Boolean = false
+    override fun selectedText(): String = ""
+    override fun fullText(): String = ""
+    override fun selectAll() {}
+    override fun textBeforeCursor(length: Int): String? = null
+    override fun textAfterCursor(length: Int): String? = null
+    override fun performEnter(): Boolean = false
+    override fun deleteLastText(text: String): Boolean = false
+    override fun setDictationPreview(newText: String, prevText: String) {}
+    override fun commitDictationFinal(finalText: String, prevText: String): Boolean = false
+    override fun clearDictationPreview(prevText: String) {}
+}

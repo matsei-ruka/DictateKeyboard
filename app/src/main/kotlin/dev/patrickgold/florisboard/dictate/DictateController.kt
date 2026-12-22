@@ -34,6 +34,7 @@ import android.os.Looper
 import android.os.SystemClock
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.audio.AudioConcat
@@ -288,7 +289,7 @@ object DictateController {
      * accessibility-injected field of the floating button ([OutputTarget.OVERLAY], issue #88). Set when a
      * dictation starts (the mic-tap entry points carry their source); the two never drive concurrently.
      */
-    enum class OutputTarget { IME, OVERLAY, RECOGNITION_SERVICE }
+    enum class OutputTarget { IME, OVERLAY, RECOGNITION_SERVICE, CLIPBOARD }
 
     /**
      * Temporary debug switch to preview the "Dictate was updated" Smartbar nudge. When true, the nudge
@@ -567,6 +568,7 @@ object DictateController {
         OutputTarget.OVERLAY -> floatingButtonTapBuzzes(context, prefs)
         OutputTarget.IME -> prefs.inputFeedback.hapticEnabled.get()
         OutputTarget.RECOGNITION_SERVICE -> false
+        OutputTarget.CLIPBOARD -> false
     }
 
     private fun ensureHapticObserver(context: Context) {
@@ -947,6 +949,23 @@ object DictateController {
      * it is a resting state with an offer on it, so holding the mic there has to work exactly as it does
      * on a plain idle keyboard, which it did not while this was an `is UiState.Idle` check.
      */
+    /**
+     * Hardware PTT: stop and transcribe, even if the recorder is still being set up. In that window the
+     * state is not yet Recording, so a plain mic click would be taken as a new start and ignored; the
+     * pending stop is honoured by the start job the moment the recorder exists (as for push-to-talk).
+     */
+    fun stopAndTranscribeOrWhenStarted(context: Context) {
+        if (_state.value is UiState.Recording) {
+            onMicClick(context)
+        } else if (startJob?.isActive == true) {
+            pttStopSends = true
+            pttStopPending = true
+        }
+    }
+
+    /** True while a recording start is still being set up (audio focus, recorder not yet running). */
+    fun isStartingRecording(): Boolean = startJob?.isCompleted == false
+
     fun canStartRecording(): Boolean = when {
         discardingBar -> false
         // A start still under way already owns the next recording; see [startRecording] (#147).
@@ -2644,7 +2663,10 @@ object DictateController {
             }
             // Off the main thread for the overlay, like every other accessibility write: this one ends
             // in the same resolve-focus-write-verify round trip (see [writeToSink]).
-            val landed = if (outputTarget == OutputTarget.OVERLAY) {
+            val landed = if (clipboardInsteadOfField(lead + written + trail, appContext)) {
+                deliverToClipboard(appContext, lead + written + trail)
+                true
+            } else if (outputTarget == OutputTarget.OVERLAY) {
                 withContext(Dispatchers.IO) {
                     outSink.commitDictationFinal(lead + written + trail, realtimeShown.toString())
                 }
@@ -2683,7 +2705,11 @@ object DictateController {
                 trail = seam.trail(casedOutput)
             }
             continues = seam.continues
-            val committed = commitOutput(appContext, lead + casedOutput + trail)
+            val committed = if (clipboardInsteadOfField(lead + casedOutput + trail, appContext)) {
+                deliverToClipboard(appContext, lead + casedOutput + trail)
+            } else {
+                commitOutput(appContext, lead + casedOutput + trail)
+            }
             if (committed) latencyTrace?.let { logLatency(it, "outputCommitted") }
             if (committed) inField = lead + casedOutput + trail
             // Floating button (#156): the accessibility insert can be silently swallowed by some app fields
@@ -2762,6 +2788,46 @@ object DictateController {
             message = context.getString(R.string.dictate__error_overlay_insert_clipboard),
         )
         return true
+    }
+
+    /**
+     * Hardware PTT (side key): true when the finished text must go to the clipboard rather than into a
+     * field — either the dictation was started with no text field focused ([OutputTarget.CLIPBOARD]), or it
+     * was started into the keyboard's field but no text field is focused any more by the time the
+     * transcript arrives. Without this the keyboard's write would silently drop the text.
+     */
+    private fun clipboardInsteadOfField(text: String, contextForPtt: Context? = null): Boolean {
+        // A field of the keyboard's own (translate bar, search) takes the text itself.
+        val internal = runCatching {
+            contextForPtt?.keyboardManager()?.value?.activeInternalField() != null
+        }.getOrDefault(false)
+        return dev.patrickgold.florisboard.dictate.ptt.PttOutputRules.copyInsteadOfInsert(
+            target = outputTarget,
+            textFieldFocused = FlorisImeService.hasFocusedTextField(),
+            internalField = internal,
+            textEmpty = text.isEmpty(),
+        )
+    }
+
+    private fun deliverToClipboard(context: Context, text: String): Boolean {
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return false
+        val ok = runCatching { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Dictate", text)) }.isSuccess
+        android.widget.Toast.makeText(
+            context,
+            if (ok) R.string.dictate__ptt_copied_to_clipboard else R.string.dictate__ptt_copy_failed,
+            android.widget.Toast.LENGTH_LONG,
+        ).show()
+        runCatching {
+            val v = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                context.getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION") context.getSystemService(android.os.Vibrator::class.java)
+            }
+            if (v != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                v.vibrate(android.os.VibrationEffect.createOneShot(60, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+            }
+        }
+        return ok
     }
 
     private fun copyToSystemClipboard(context: Context, text: String) {
@@ -2874,6 +2940,7 @@ object DictateController {
         // later shows the user a sentence they never asked to write.
         realtimeHidden = prefs.dictate.realtimeHidePreview.get() ||
             outputTarget == OutputTarget.OVERLAY ||
+            outputTarget == OutputTarget.CLIPBOARD ||
             livePromptArmed
         // Read once for the session: a trigger word changed mid-dictation would judge its own first
         // words by one rule and the rest by another.
@@ -3194,6 +3261,7 @@ object DictateController {
     private fun isSegmentedMode(context: Context): Boolean =
         prefs.dictate.longformMode.get().isEnabled &&
             outputTarget != OutputTarget.RECOGNITION_SERVICE &&
+            outputTarget != OutputTarget.CLIPBOARD &&
             !livePromptArmed &&
             !isRealtimeActive(context) &&
             !transcriptionAccount().transcriptionViaChat
@@ -3643,6 +3711,8 @@ object DictateController {
         // System voice input (#67): the finished text is handed back to the OS via the RecognitionService
         // callback (the calling app/keyboard inserts it), not written into a field ourselves.
         OutputTarget.RECOGNITION_SERVICE -> RecognitionSink()
+        // Hardware PTT with no text field: nothing is written anywhere until the end, then the clipboard.
+        OutputTarget.CLIPBOARD -> ClipboardDictationSink()
     }
 
     /**
@@ -4440,6 +4510,7 @@ object DictateController {
             runCatching { DictateAccessibilityService.focusedFieldIsPassword() }.getOrDefault(false)
         }
         OutputTarget.RECOGNITION_SERVICE -> recognitionFieldSensitive
+        OutputTarget.CLIPBOARD -> false
     }
 
     /**

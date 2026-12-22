@@ -1519,6 +1519,15 @@ class DictateAccessibilityService : AccessibilityService() {
         val isRunning: Boolean
             get() = instance != null
 
+        /** Microphone foreground promotion for a hardware-PTT dictation outside any text field. */
+        fun startMicForegroundFromOutside() {
+            instance?.startMicForeground()
+        }
+
+        fun stopMicForegroundFromOutside() {
+            instance?.stopMicForeground()
+        }
+
         private val _editableFocused = MutableStateFlow(false)
 
         /** Whether an editable text field currently holds input focus anywhere on screen. */

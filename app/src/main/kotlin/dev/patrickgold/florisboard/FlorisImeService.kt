@@ -34,6 +34,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
+import android.text.InputType
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethod
 import android.view.inputmethod.InputMethodInfo
@@ -100,6 +101,7 @@ private var FlorisImeServiceReference = WeakReference<FlorisImeService?>(null)
  * up the window and context to be lifecycle-aware, so LiveData and Jetpack Compose can be used without issues.
  */
 class FlorisImeService : LifecycleInputMethodService() {
+    private var keyboardWindowShown = false
     companion object {
         private val InlineSuggestionUiSmallestSize = Size(0, 0)
         private val InlineSuggestionUiBiggestSize = Size(Int.MAX_VALUE, Int.MAX_VALUE)
@@ -107,6 +109,20 @@ class FlorisImeService : LifecycleInputMethodService() {
         fun currentInputConnection(): InputConnection? {
             return FlorisImeServiceReference.get()?.currentInputConnection
         }
+
+        /**
+         * True when the keyboard is bound to an editor that accepts text (not TYPE_NULL). Used by the
+         * hardware push-to-talk key to decide between writing into the field and the clipboard.
+         */
+        fun hasFocusedTextField(): Boolean {
+            val ims = FlorisImeServiceReference.get() ?: return false
+            val info = ims.currentInputEditorInfo ?: return false
+            return ims.currentInputConnection != null && info.inputType != InputType.TYPE_NULL
+        }
+
+        /** True while the keyboard window (full keyboard or Smartbar only) is on screen. */
+        fun isKeyboardWindowShown(): Boolean =
+            FlorisImeServiceReference.get()?.keyboardWindowShown == true
 
         fun inputFeedbackController(): InputFeedbackController? {
             return FlorisImeServiceReference.get()?.inputFeedbackController
@@ -569,6 +585,7 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onWindowShown() {
         super.onWindowShown()
+        keyboardWindowShown = true
         if (windowController.onWindowShown()) {
             flogInfo(LogTopic.IMS_EVENTS)
             inputFeedbackController.updateSystemPrefsState()
@@ -587,6 +604,7 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onWindowHidden() {
         super.onWindowHidden()
+        keyboardWindowShown = false
         // Collapsing the keyboard during a recording finalizes and keeps the audio so far (instead of
         // discarding it): the next keyboard open then offers to send the interrupted recording. Outside
         // an active recording this is the normal teardown. A recording the keyboard does not own — the
