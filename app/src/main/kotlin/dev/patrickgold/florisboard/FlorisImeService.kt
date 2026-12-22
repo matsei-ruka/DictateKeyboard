@@ -34,7 +34,6 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
-import android.text.InputType
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethod
 import android.view.inputmethod.InputMethodInfo
