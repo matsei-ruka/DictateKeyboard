@@ -144,8 +144,17 @@ class FlorisAppActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Dictate Voice self-update: the app is in front, so the notification goes, a pending install
+        // continues, and the automatic check (at most every 12 hours) runs.
+        dev.patrickgold.florisboard.dictate.update.UpdateActions.onResume(this)
+        dev.patrickgold.florisboard.dictate.update.UpdateScheduler.maybeCheck(this)
+    }
+
     override fun onPause() {
         super.onPause()
+        dev.patrickgold.florisboard.dictate.update.UpdateActions.onPause()
 
         // App icon visibility control was restricted in Android 10.
         // See https://developer.android.com/reference/android/content/pm/LauncherApps#getActivityList(java.lang.String,%20android.os.UserHandle)
@@ -161,6 +170,10 @@ class FlorisAppActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra(dev.patrickgold.florisboard.dictate.update.UpdateActionReceiver.EXTRA_INSTALL_UPDATE, false)) {
+            dev.patrickgold.florisboard.dictate.update.UpdateActions.accept(this)
+            return
+        }
 
         if (intent.action == Intent.ACTION_VIEW && intent.categories?.contains(Intent.CATEGORY_BROWSABLE) == true) {
             intentToBeHandled = intent

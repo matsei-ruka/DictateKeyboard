@@ -38,6 +38,8 @@ import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.audio.AudioConcat
+import dev.patrickgold.florisboard.dictate.dictionary.AutoCorrect
+import dev.patrickgold.florisboard.dictate.dictionary.CustomDictionary
 import dev.patrickgold.florisboard.dictate.pill.PillBar
 import dev.patrickgold.florisboard.dictate.pill.PillBarState
 import dev.patrickgold.florisboard.dictate.pill.PillDelivered
@@ -2626,8 +2628,12 @@ object DictateController {
         val stopLeftOff = !isLive && prefs.dictate.dropFinalFullStop.get() &&
             FinalFullStop.droppable(paragraphed, head = rawText.dropLast(text.length))
         // Deterministic find-and-replace dictionary (issue #129), applied right before insert.
-        val outputText = prefs.dictate.customMappings.get().apply(
-            if (stopLeftOff) paragraphed.dropLast(1) else paragraphed,
+        // Then the spelling of every word in the custom dictionary (Dictate Voice): "bnesim" -> "BNESIM".
+        val outputText = CustomDictionary.normalizeCasing(
+            prefs.dictate.customMappings.get().apply(
+                if (stopLeftOff) paragraphed.dropLast(1) else paragraphed,
+            ),
+            customWordList(prefs),
         )
         // The space in front of it, if the field needs one (#443). Kept out of [outputText] on purpose:
         // the history, the re-insert cache and the clipboard copies hold the dictation, not the seam.
@@ -4449,8 +4455,12 @@ object DictateController {
         _state.value = UiState.Rewording(label)
         rewordJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                val raw = requestReword(action.instruction, delivered.text)
-                val rewritten = PillRewrite.clean(raw, delivered.text)
+                // The custom dictionary rides in the instruction, and is enforced again on the answer.
+                val terms = customWordList(prefs)
+                val raw = requestReword(PillRewrite.instructionFor(action, terms), delivered.text)
+                val rewritten = PillRewrite.clean(raw, delivered.text)?.let {
+                    CustomDictionary.normalizeCasing(prefs.dictate.customMappings.get().apply(it), terms)
+                }
                 if (rewritten == null) {
                     _state.value = UiState.Error(
                         message = appContext.getString(R.string.dictate__error_rewording_failed),
@@ -5180,11 +5190,38 @@ object DictateController {
     }
 
     /**
-     * Runs the post-transcription rewording chain on [transcript]: optional auto-formatting, then the
+     * Dictate Voice's automatic correction right after a transcription: one quick rewording request that
+     * cleans the text and applies the custom dictionary (see [AutoCorrect]). Off, no key, no words, a
+     * failure, a timeout, a stop, or an answer that does not look like a correction of the dictation all
+     * end in the same place — the transcript as it was, which the dictionary pass after this still cleans.
+     */
+    private suspend fun autoCorrectTranscript(context: Context, transcript: String): String {
+        if (!AutoCorrect.shouldRun(prefs.dictate.autoCorrectEnabled.get(), rewordingCanRun(), transcript)) {
+            return transcript
+        }
+        val terms = customWordList(prefs)
+        _state.value = UiState.Rewording(context.getString(R.string.dictate__status_autocorrect))
+        return try {
+            val answer = kotlinx.coroutines.withTimeoutOrNull(AutoCorrect.TIMEOUT_MS) {
+                requestReword(AutoCorrect.instruction(terms), transcript)
+            }
+            answer?.let { AutoCorrect.accept(it, transcript) } ?: transcript
+        } catch (c: CancellationException) {
+            throw c // the stop button is not a failure
+        } catch (t: Throwable) {
+            transcript
+        }
+    }
+
+    /**
+     * Runs the post-transcription rewording chain on [rawTranscript]: optional auto-formatting, then the
      * user's auto-apply prompts in order. Each step is best-effort – a failing step keeps the text so
      * far so the user never loses their dictation. Returns the text to commit.
      */
-    private suspend fun postProcessTranscript(context: Context, transcript: String): String {
+    private suspend fun postProcessTranscript(context: Context, rawTranscript: String): String {
+        // Dictate Voice: the automatic correction comes first, on its own switch, whatever the rewording
+        // switch says — it is a pass of its own, with its own fallback to the transcript as heard.
+        val transcript = autoCorrectTranscript(context, rawTranscript)
         if (!prefs.dictate.rewordingEnabled.get() || transcript.isBlank()) return transcript
         // Punctuation-only transcripts ("...") are not blank but hold nothing to reword, and a model
         // asked to format them answers the *request* instead of the text. See [hasNoWords].
@@ -5457,6 +5494,8 @@ object DictateController {
         // model they "may change the wording or even the language".
         val instructionsFrom = parts.size
         transcriptionStylePrompt(prefs)?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
+        // Dictate Voice: the automatic correction is part of the single call too — no second request.
+        if (prefs.dictate.autoCorrectEnabled.get()) parts.add(AutoCorrect.CHAT_AUDIO_INSTRUCTION)
         // Formatting/rewording is folded in only when the user has rewording enabled (mirrors
         // postProcessTranscript's gating), so single-call output matches the two-call output.
         if (prefs.dictate.rewordingEnabled.get()) {

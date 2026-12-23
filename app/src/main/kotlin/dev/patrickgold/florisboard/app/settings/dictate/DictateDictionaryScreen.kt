@@ -1,0 +1,188 @@
+/*
+ * Copyright (C) 2026 Matsei Ruka (Dictate Voice spinoff)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+package dev.patrickgold.florisboard.app.settings.dictate
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.app.LocalNavController
+import dev.patrickgold.florisboard.app.Routes
+import dev.patrickgold.florisboard.dictate.data.mappings.DictateMappings
+import dev.patrickgold.florisboard.dictate.data.prompts.CustomWordList
+import dev.patrickgold.florisboard.dictate.dictionary.CustomDictionary
+import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.jetpref.datastore.model.collectAsState
+import dev.patrickgold.jetpref.datastore.ui.Preference
+import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
+import kotlinx.coroutines.launch
+import org.florisboard.lib.compose.stringRes
+
+/**
+ * Dictate Voice: the custom dictionary in one place. Names and jargon the speech model gets wrong
+ * (BNESIM, Omnisage) go in as plain words; "bnesin -> BNESIM" adds a replacement for a wrong hearing.
+ *
+ * It edits the two lists Dictate already has — the custom words (sent with every transcription) and the
+ * find-and-replace rules (applied to the finished text) — so nothing is stored twice. The longer editors
+ * (file import and export, per-rule options) stay one tap away.
+ */
+@Composable
+fun DictateDictionaryScreen() = FlorisScreen {
+    title = stringRes(R.string.dictate__dictionary_title)
+    previewFieldVisible = false
+    iconSpaceReserved = true
+
+    val prefs by FlorisPreferenceStore
+    val scope = rememberCoroutineScope()
+    val rawWords by prefs.dictate.customWords.collectAsState()
+    val mappings by prefs.dictate.customMappings.collectAsState()
+    val words = remember(rawWords) { CustomWordList.parse(rawWords) }
+    var draft by rememberSaveable { mutableStateOf("") }
+
+    fun saveWords(updated: List<String>) {
+        scope.launch { prefs.dictate.customWords.set(updated.joinToString("\n")) }
+    }
+
+    fun addDraft() {
+        val entry = CustomDictionary.parseEntry(draft) ?: return
+        when (entry) {
+            is CustomDictionary.Entry.Term ->
+                saveWords(CustomDictionary.distinctTerms(words + entry.word))
+            is CustomDictionary.Entry.Replacement -> {
+                val rule = DictateMappings.Mapping(from = entry.from, to = entry.to)
+                scope.launch {
+                    val rules = mappings.items.filterNot { it.from.equals(entry.from, ignoreCase = true) } + rule
+                    prefs.dictate.customMappings.set(DictateMappings(rules))
+                }
+                // The right form is a word the speech model should hear about too.
+                saveWords(CustomDictionary.distinctTerms(words + entry.to))
+            }
+        }
+        draft = ""
+    }
+
+    content {
+        val navController = LocalNavController.current
+
+        Text(
+            text = stringRes(R.string.dictate__dictionary_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                label = { Text(stringRes(R.string.dictate__dictionary_add_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { addDraft() }),
+            )
+            Button(onClick = { addDraft() }, enabled = draft.isNotBlank()) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Text(stringRes(R.string.dictate__dictionary_add))
+            }
+        }
+
+        PreferenceGroup(title = stringRes(R.string.dictate__dictionary_words_group)) {
+            if (words.isEmpty()) {
+                Preference(
+                    icon = Icons.Default.Edit,
+                    title = stringRes(R.string.dictate__dictionary_words_empty),
+                    onClick = {},
+                )
+            }
+            words.forEachIndexed { index, word ->
+                Preference(
+                    icon = Icons.Default.Edit,
+                    title = word,
+                    onClick = {},
+                    trailing = {
+                        IconButton(onClick = { saveWords(words.filterIndexed { i, _ -> i != index }) }) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = stringRes(R.string.dictate__dictionary_delete),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+
+        PreferenceGroup(title = stringRes(R.string.dictate__dictionary_rules_group)) {
+            if (mappings.items.isEmpty()) {
+                Preference(
+                    icon = Icons.Default.SwapHoriz,
+                    title = stringRes(R.string.dictate__dictionary_rules_empty),
+                    onClick = {},
+                )
+            }
+            mappings.items.forEachIndexed { index, rule ->
+                Preference(
+                    icon = Icons.Default.SwapHoriz,
+                    title = "${rule.from}  \u2192  ${rule.to.ifBlank { "\u2205" }}",
+                    onClick = {},
+                    trailing = {
+                        IconButton(onClick = {
+                            scope.launch { prefs.dictate.customMappings.set(mappings.removeAt(index)) }
+                        }) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = stringRes(R.string.dictate__dictionary_delete),
+                            )
+                        }
+                    },
+                )
+            }
+        }
+
+        PreferenceGroup(title = stringRes(R.string.dictate__dictionary_advanced_group)) {
+            CustomWordsSection(prefs.dictate.customWords)
+            Preference(
+                icon = Icons.Default.SwapHoriz,
+                title = stringRes(R.string.dictate__mappings_title),
+                summary = stringRes(R.string.dictate__mappings_entry_summary),
+                onClick = { navController.navigate(Routes.Settings.DictateMappings) },
+            )
+        }
+    }
+}

@@ -63,6 +63,8 @@ import dev.patrickgold.florisboard.app.settings.advanced.PhysicalKeyboardScreen
 import dev.patrickgold.florisboard.app.settings.advanced.RestoreScreen
 import dev.patrickgold.florisboard.app.settings.clipboard.ClipboardScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateLanguagesScreen
+import dev.patrickgold.florisboard.app.settings.dictate.DictateDictionaryScreen
+import dev.patrickgold.florisboard.app.settings.dictate.DictateUpdatesScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateMappingsScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateCloudScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateAddProviderScreen
@@ -157,6 +159,14 @@ object Routes {
         @Serializable
         @Deeplink("settings/dictate/mappings")
         object DictateMappings
+
+        @Serializable
+        @Deeplink("settings/dictate/dictionary")
+        object DictateDictionary
+
+        @Serializable
+        @Deeplink("settings/dictate/updates")
+        object DictateUpdates
 
         @Serializable
         @Deeplink("settings/dictate/cloud")
@@ -415,6 +425,8 @@ object Routes {
             composableWithDeepLink(Settings.DictateProviders::class) { DictateProvidersScreen() }
             composableWithDeepLink(Settings.DictateProvidersAdd::class) { DictateAddProviderScreen() }
             composableWithDeepLink(Settings.DictateMappings::class) { DictateMappingsScreen() }
+            composableWithDeepLink(Settings.DictateDictionary::class) { DictateDictionaryScreen() }
+            composableWithDeepLink(Settings.DictateUpdates::class) { DictateUpdatesScreen() }
             composableWithDeepLink(Settings.DictateCloud::class) { DictateCloudScreen() }
             composableWithDeepLink(Settings.DictateProxy::class) { DictateProxyScreen() }
             composableWithDeepLink(Settings.DictateWear::class) { DictateWearScreen() }

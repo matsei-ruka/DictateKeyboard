@@ -79,6 +79,10 @@ data class PillDelivered(
 }
 
 object PillRewrite {
+    /** The instruction for [action], with the user's custom dictionary ([terms]) added when there is one. */
+    fun instructionFor(action: PillRewriteAction, terms: List<String>): String =
+        dev.patrickgold.florisboard.dictate.dictionary.CustomDictionary.withHint(action.instruction, terms)
+
     /**
      * The model's answer as text for the field: tags the request framing may have come back with are
      * gone, so are quotes wrapped around the whole answer when the original had none, and the ends are

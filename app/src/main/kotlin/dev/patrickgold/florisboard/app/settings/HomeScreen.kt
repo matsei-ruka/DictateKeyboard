@@ -73,6 +73,10 @@ import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material3.IconButton
 import dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity
 import dev.patrickgold.jetpref.datastore.ui.Preference
+import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.SystemUpdate
+import dev.patrickgold.florisboard.dictate.update.UpdateBus
 import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -260,6 +264,33 @@ fun HomeScreen() = FlorisScreen {
                     )
                 }
             },
+        )
+        // Dictate Voice: a new build found by the update check, offered right at the top.
+        val updateOffer by UpdateBus.offer.collectAsState()
+        updateOffer?.let { offer ->
+            Preference(
+                icon = Icons.Default.SystemUpdate,
+                title = stringRes(R.string.dictate__updates_available, "version" to offer.versionName),
+                summary = stringRes(R.string.dictate__updates_tap_to_install),
+                onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
+            )
+        }
+        SwitchPreference(
+            prefs.dictate.autoCorrectEnabled,
+            icon = Icons.Default.AutoFixHigh,
+            title = stringRes(R.string.dictate__autocorrect_title),
+            summary = stringRes(R.string.dictate__autocorrect_summary),
+        )
+        Preference(
+            icon = Icons.Default.Spellcheck,
+            title = stringRes(R.string.dictate__dictionary_title),
+            summary = stringRes(R.string.dictate__dictionary_summary),
+            onClick = { navController.navigate(Routes.Settings.DictateDictionary) },
+        )
+        Preference(
+            icon = Icons.Default.SystemUpdate,
+            title = stringRes(R.string.dictate__updates_title),
+            onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
         )
         Preference(
             icon = Icons.Default.Language,

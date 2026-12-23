@@ -1099,14 +1099,39 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         // top of whatever style prompt (none/predefined/custom) is active.
         val customWords = string(
             key = "dictate__custom_words",
-            default = "",
+            // Dictate Voice starts with the names the speech model keeps getting wrong.
+            default = "BNESIM\nOmnisage\nScovai\nMatsei Ruka",
         )
         // Custom mappings (issue #129): deterministic find-and-replace applied to the finished transcript
         // before it is inserted — exact and token-free, unlike the prompt-hint customWords above.
         val customMappings = custom(
             key = "dictate__custom_mappings",
-            default = DictateMappings.Empty,
+            // Dictate Voice: the usual mis-hearings of BNESIM (the casing pass handles "bnesim" itself).
+            default = DictateMappings(
+                listOf("b nesim", "b-nesim", "benesim", "bnesin", "bnesym", "b n e sim", "be nesim")
+                    .map { DictateMappings.Mapping(from = it, to = "BNESIM") },
+            ),
             serializer = DictateMappings.Serializer,
+        )
+        // Dictate Voice: a quick automatic correction of every transcript right after transcription (needs a
+        // rewording provider; without one, or on any failure, the transcript is used as heard).
+        val autoCorrectEnabled = boolean(
+            key = "dictate__auto_correct_enabled",
+            default = true,
+        )
+        // Dictate Voice self-update (Righetta's system): the automatic check, the version the user chose to
+        // skip, and the offer found by the last check.
+        val updateAutoCheck = boolean(
+            key = "dictate__update_auto_check",
+            default = true,
+        )
+        val updateSkippedCode = int(
+            key = "dictate__update_skipped_code",
+            default = 0,
+        )
+        val updateOfferJson = string(
+            key = "dictate__update_offer_json",
+            default = "",
         )
         // Run the spoken-formatting-cues → Markdown pass automatically on every transcript.
         val autoFormattingEnabled = boolean(

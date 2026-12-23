@@ -140,6 +140,7 @@ class DictateAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        dev.patrickgold.florisboard.dictate.update.UpdateScheduler.maybeCheck(this)
         flogDebug { "DictateAccessibilityService connected" }
         createNotificationChannel()
         registerScreenReceiver()
