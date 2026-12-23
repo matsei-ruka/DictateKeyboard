@@ -76,6 +76,8 @@ import dev.patrickgold.florisboard.ime.clipboard.ClipboardInputLayout
 import dev.patrickgold.florisboard.ime.editor.EditingPanel
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.keyboard.PhysicalKeyboardUi
+import dev.patrickgold.florisboard.dictate.ui.VoiceOnly
+import dev.patrickgold.florisboard.dictate.ui.VoiceOnlyPanel
 import dev.patrickgold.florisboard.ime.keyboard.ProvideKeyboardRowBaseHeight
 import dev.patrickgold.florisboard.ime.media.MediaInputLayout
 import dev.patrickgold.florisboard.ime.sheet.BottomSheetWindow
@@ -255,7 +257,10 @@ private fun ImeInnerWindow() {
             },
         allowClip = false,
     ) {
-        Column {
+        if (VoiceOnly.ENABLED) {
+            // Dictate Voice: no typing keyboard, no Smartbar, no panels — the voice strip alone.
+            ProvideActualLayoutDirection { VoiceOnlyPanel() }
+        } else Column {
             when (state.imeUiMode) {
                 ImeUiMode.TEXT -> when {
                     // The keys are in the user's hands, and so is the dictation UI's job: the Smartbar

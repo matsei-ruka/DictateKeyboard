@@ -504,9 +504,13 @@ class FlorisImeService : LifecycleInputMethodService() {
 
     override fun onEvaluateInputViewShown(): Boolean {
         val config = resources.configuration
-        val ui = PhysicalKeyboardUi.evaluate(
-            systemShowsInputView = super.onEvaluateInputViewShown() ||
-                config.keyboard == Configuration.KEYBOARD_NOKEYS,
+        val systemShows = super.onEvaluateInputViewShown() || config.keyboard == Configuration.KEYBOARD_NOKEYS
+        val ui = if (dev.patrickgold.florisboard.dictate.ui.VoiceOnly.ENABLED) {
+            // Dictate Voice: the voice strip where a soft keyboard would be; with a hardware keyboard
+            // nothing at all (the pill is the way to dictate, and the keys go straight to the app).
+            if (systemShows) PhysicalKeyboardUi.FULL else PhysicalKeyboardUi.HIDDEN
+        } else PhysicalKeyboardUi.evaluate(
+            systemShowsInputView = systemShows,
             showOnScreenKeyboard = prefs.physicalKeyboard.showOnScreenKeyboard.get(),
             showSmartbarOnly = prefs.physicalKeyboard.showSmartbarOnly.get(),
             smartbarEnabled = prefs.smartbar.enabled.get(),

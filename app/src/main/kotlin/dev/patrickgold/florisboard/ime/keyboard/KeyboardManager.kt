@@ -2313,6 +2313,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     val physicalKeyboardUi = MutableStateFlow(PhysicalKeyboardUi.FULL)
 
     fun onHardwareKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // Dictate Voice has no typing keyboard to compose with: every key goes straight to the app.
+        if (dev.patrickgold.florisboard.dictate.ui.VoiceOnly.ENABLED) return false
         if (physicalKeyboardUi.value == PhysicalKeyboardUi.SMARTBAR_ONLY && onSmartbarOnlyHardwareKeyDown(keyCode, event)) {
             return true
         }
@@ -2420,6 +2422,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     fun onHardwareKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (dev.patrickgold.florisboard.dictate.ui.VoiceOnly.ENABLED) return false
         when (keyCode) {
             KeyEvent.KEYCODE_SHIFT_LEFT, KeyEvent.KEYCODE_SHIFT_RIGHT -> {
                 inputEventDispatcher.sendUp(TextKeyData.SHIFT)

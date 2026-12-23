@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate</string>
+    <string name="app_name">Dictate Voice</string>
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">Pausa</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">Attendi</string>
     <string name="key_popup__threedots_alt" comment="Content description for the three-dots icon in a key popup">Icona a tre puntini. Se visibile, indica che è possibile utilizzare più lettere se premuto a lungo.</string>
@@ -1052,7 +1052,6 @@
     <string name="unit__percent__symbol">{v} %</string>
     <string name="unit__display_pixel__symbol">{v} dp</string>
     <string name="unit__display_pixel_per_seconds__symbol">{v} dp/s</string>
-    <string name="dictate__accessibility_service_label">Pulsante flottante di Dictate</string>
     <string name="dictate__accessibility_service_summary">Mostra un pulsante flottante per dettare in qualsiasi campo di testo.</string>
     <string name="dictate__accessibility_service_description">Dictate usa questo servizio per il pulsante di dettatura flottante. Quando è attivo, rileva quando un campo di testo è a fuoco in qualsiasi app — così il pulsante può comparire — e inserisce il tuo parlato trascritto in quel campo. Dictate legge solo il campo a fuoco per inserire il testo al cursore; non raccoglie, memorizza né condivide altri contenuti dello schermo.</string>
     <string name="dictate__overlay_notification_channel">Pulsante di dettatura flottante</string>
@@ -1154,7 +1153,6 @@
     <string name="dictate__voice_input_transcribing">Trascrizione…</string>
     <string name="dictate__voice_input_stop">Fatto</string>
     <string name="dictate__voice_input_hint">Tocca per inviare</string>
-    <string name="dictate__voice_ime_label">Input vocale di Dictate</string>
     <string name="dictate__error_no_api_key">Nessuna chiave API impostata – configurala nelle impostazioni di Dictate.</string>
     <string name="dictate__error_transcription_failed">Trascrizione non riuscita.</string>
     <string name="dictate__error_unknown">Errore sconosciuto durante la trascrizione.</string>
@@ -2450,4 +2448,13 @@
     <string name="dictate__ptt_mic_permission">Dictate ha bisogno del permesso del microfono per dettare</string>
     <string name="dictate__ptt_notification_channel">Dettatura push-to-talk</string>
     <string name="dictate__ptt_notification_recording">Dictate sta registrando</string>
+    <string name="dictate__pill_fix_grammar">Correggi grammatica</string>
+    <string name="dictate__pill_improve_writing">Migliora scrittura</string>
+    <string name="dictate__pill_make_formal">Rendi formale</string>
+    <string name="dictate__pill_close">Chiudi</string>
+    <string name="dictate__pill_rewriting">Riscrittura…</string>
+    <string name="dictate__pill_rewrite_needs_setup">Rewording non configurato. Apri le impostazioni di Dictate Voice e aggiungi una chiave API per il Rewording.</string>
+    <string name="dictate__voice_panel_record">Tocca per dettare</string>
+    <string name="dictate__voice_panel_stop">Tocca per fermare</string>
+    <string name="dictate__voice_panel_switch_keyboard">Cambia tastiera</string>
 </resources>

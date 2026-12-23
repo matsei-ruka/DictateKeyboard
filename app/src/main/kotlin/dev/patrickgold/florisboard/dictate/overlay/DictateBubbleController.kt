@@ -64,6 +64,8 @@ import dev.patrickgold.florisboard.dictate.DictateFloatingButtonDesign
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonShowWhen
 import dev.patrickgold.florisboard.dictate.DictateFloatingButtonSize
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
+import dev.patrickgold.florisboard.dictate.pill.PillBarState
+import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptsDatabaseHelper
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
 import dev.patrickgold.florisboard.dictate.ui.AudioReactiveCloudOrbView
@@ -134,6 +136,12 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private var undoParams: WindowManager.LayoutParams? = null
     private var undoAdded = false
     private val undoSize get() = sdp(34)
+
+    /** Dictate Voice: the strip of three rewrite buttons shown on the pill right after a dictation. */
+    private var rewriteBar: LinearLayout? = null
+    private var rewriteParams: WindowManager.LayoutParams? = null
+    private var rewriteAdded = false
+    private val rewriteChips = LinkedHashMap<PillRewriteAction, TextView>()
 
     /** Optional pause/resume button shown beside the bubble while recording, after the cancel button. */
     private var pauseView: View? = null
@@ -279,6 +287,16 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             DictateController.segmentFlushCount.collect { count -> if (count > 0) pulseNext() }
         }
         scope.launch {
+            // The strip of rewrite buttons follows the controller's own state: it opens after a dictation,
+            // holds while a rewrite runs and goes away by itself (see [PillBar]).
+            combine(DictateController.pillBar, DictateController.state) { bar, state -> bar to state }
+                .collect { (bar, state) ->
+                    manageRewriteBar(added)
+                    // The dim waits for the strip; once it is gone the idle timer starts again.
+                    if (bar is PillBarState.Hidden && added && state is DictateController.UiState.Idle) scheduleDim()
+                }
+        }
+        scope.launch {
             DictateAccessibilityService.foregroundPackage.collect { pkg -> onForegroundPackageChanged(pkg) }
         }
         scope.launch {
@@ -380,6 +398,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                     justDictated = true
                 }
                 manageUndo(state, show)
+                manageRewriteBar(show)
                 reportTerminalState(state, wasShown, dictateKeyboardShown)
                 // Auto-dim only while idle and shown; restore (and stop the timer) otherwise.
                 val idleShown = state is DictateController.UiState.Idle && show
@@ -448,6 +467,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         pauseShowJob?.cancel()
         hidePause()
         hideUndo()
+        hideRewriteBar()
         hidePreview()
     }
 
@@ -863,6 +883,146 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         if (undoAdded) runCatching { windowManager.updateViewLayout(undo, ulp) }
     }
 
+
+    // --- Dictate Voice: Fix grammar / Improve writing / Make formal on the pill --------------------------
+
+    private fun manageRewriteBar(shown: Boolean) {
+        val bar = DictateController.pillBar.value
+        val state = DictateController.state.value
+        val visible = shown && !dimmed && bar !is PillBarState.Hidden &&
+            (state is DictateController.UiState.Idle || state is DictateController.UiState.Rewording ||
+                state is DictateController.UiState.Error)
+        if (!visible) {
+            hideRewriteBar()
+            return
+        }
+        val v = rewriteBar ?: createRewriteBar().also { rewriteBar = it }
+        val lp = rewriteParams ?: createRewriteParams().also { rewriteParams = it }
+        updateRewriteChips(bar)
+        positionRewriteBar()
+        if (!rewriteAdded) {
+            runCatching {
+                service.noteOwnWindowChange()
+                windowManager.addView(v, lp)
+                rewriteAdded = true
+            }
+        }
+    }
+
+    private fun hideRewriteBar() {
+        val v = rewriteBar
+        if (rewriteAdded && v != null) {
+            service.noteOwnWindowChange()
+            runCatching { windowManager.removeView(v) }
+        }
+        rewriteAdded = false
+    }
+
+    private fun rewriteLabel(action: PillRewriteAction): String = context.getString(
+        when (action) {
+            PillRewriteAction.FIX_GRAMMAR -> R.string.dictate__pill_fix_grammar
+            PillRewriteAction.IMPROVE_WRITING -> R.string.dictate__pill_improve_writing
+            PillRewriteAction.MAKE_FORMAL -> R.string.dictate__pill_make_formal
+        },
+    )
+
+    /** The tapped chip shows it is working and the others hold still, so a second tap cannot start a request. */
+    private fun updateRewriteChips(bar: PillBarState) {
+        val busy = (bar as? PillBarState.Busy)?.action
+        for ((action, chip) in rewriteChips) {
+            val working = busy == action
+            chip.text = if (working) "\u2026" else rewriteLabel(action)
+            chip.alpha = if (busy == null || working) 1f else 0.4f
+            chip.isEnabled = busy == null
+            chip.background = roundedRect(
+                if (working) color(R.color.dictate_overlay_rewording) else ColorUtils.setAlphaComponent(Color.WHITE, 28),
+                dpf(16f),
+            )
+        }
+        rewriteBar?.getChildAt(rewriteBar!!.childCount - 1)?.alpha = if (busy == null) 1f else 0.3f
+    }
+
+    private fun createRewriteBar(): LinearLayout {
+        val bar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val pad = dp(5)
+            setPadding(pad, pad, pad, pad)
+            background = roundedRect(color(R.color.dictate_overlay_menu_surface), dpf(22f))
+            elevation = dpf(8f)
+        }
+        rewriteChips.clear()
+        for (action in PillRewriteAction.entries) {
+            val chip = TextView(context).apply {
+                setTextColor(color(R.color.dictate_overlay_icon))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setPadding(dp(11), 0, dp(11), 0)
+                minHeight = dp(34)
+                text = rewriteLabel(action)
+                contentDescription = rewriteLabel(action)
+                setOnClickListener {
+                    if (!isEnabled) return@setOnClickListener
+                    vibrateTap()
+                    DictateController.rewriteLastDictation(context, action)
+                }
+            }
+            rewriteChips[action] = chip
+            bar.addView(
+                chip,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { rightMargin = dp(4) },
+            )
+        }
+        val close = ImageView(context).apply {
+            setImageResource(R.drawable.ic_dictate_overlay_close)
+            setColorFilter(color(R.color.dictate_overlay_icon))
+            val pad = dp(9)
+            setPadding(pad, pad, pad, pad)
+            alpha = 0.8f
+            contentDescription = context.getString(R.string.dictate__pill_close)
+            setOnClickListener { DictateController.dismissPillBar() }
+        }
+        bar.addView(close, LinearLayout.LayoutParams(dp(34), dp(34)))
+        return bar
+    }
+
+    private fun createRewriteParams(): WindowManager.LayoutParams = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT,
+    ).apply { gravity = Gravity.TOP or Gravity.START }
+
+    /** Above the bubble against its wall, or below it when the bubble sits too high; always inside the screen. */
+    private fun positionRewriteBar() {
+        val lp = rewriteParams ?: return
+        val bar = rewriteBar ?: return
+        val blp = params ?: return
+        val bubble = rootView ?: return
+        val maxW = (screenWidth() - dp(12)).coerceAtLeast(dp(200))
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(maxW, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val w = bar.measuredWidth
+        val h = bar.measuredHeight
+        lp.width = w
+        lp.height = h
+        val gap = sdp(8)
+        val inset = skin?.visualInset ?: 0
+        val bubbleHeight = bubble.height.takeIf { it > 0 } ?: skin?.shapeHeight ?: 0
+        val left = leftX()
+        lp.x = (if (sideIsRight) left + bubble.width - inset - w else left + inset)
+            .coerceIn(dp(6), (screenWidth() - w - dp(6)).coerceAtLeast(dp(6)))
+        val above = blp.y - gap - h
+        lp.y = (if (above >= 0) above else blp.y + bubbleHeight + gap)
+            .coerceIn(0, (screenHeight() - h).coerceAtLeast(0))
+        if (rewriteAdded) runCatching { windowManager.updateViewLayout(bar, lp) }
+    }
+
     /** Beside the cancel button, or in its spot when the cancel button is not wanted. */
     private fun positionPause() {
         val plp = pauseParams ?: return
@@ -887,6 +1047,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         if (cancelAdded) positionCancel()
         if (pauseAdded) positionPause()
         if (undoAdded) positionUndo()
+        if (rewriteAdded) positionRewriteBar()
         if (previewAdded) positionPreview()
     }
 
@@ -1278,6 +1439,10 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         previewParams = null
         undoView = null
         undoParams = null
+        hideRewriteBar()
+        rewriteBar = null
+        rewriteParams = null
+        rewriteChips.clear()
         lastAppliedState = null // fresh skin starts blank; force the next applyState to paint it
         if (wasShown) ensureShown()
     }
@@ -1785,7 +1950,9 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         if (!prefs.dictate.floatingButtonAutoDim.get()) return
         dimJob = scope.launch {
             delay(AUTO_DIM_DELAY_MS)
-            if (added && DictateController.state.value is DictateController.UiState.Idle) applyDim(true)
+            if (added && DictateController.state.value is DictateController.UiState.Idle &&
+                DictateController.pillBar.value is PillBarState.Hidden
+            ) applyDim(true)
         }
     }
 
@@ -1814,6 +1981,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             .start()
         // Keep the undo button in step with the bubble: hide it while dimmed, restore it on wake.
         if (dim) hideUndo() else manageUndo(DictateController.state.value, added)
+        manageRewriteBar(added)
     }
 
     private fun vibrateTap() {

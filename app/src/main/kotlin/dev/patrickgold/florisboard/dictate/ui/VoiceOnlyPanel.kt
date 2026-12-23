@@ -1,0 +1,193 @@
+/*
+ * Copyright (C) 2026 Matsei Ruka (Dictate Voice spinoff)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+package dev.patrickgold.florisboard.dictate.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.patrickgold.florisboard.FlorisImeService
+import dev.patrickgold.florisboard.R
+import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.dictate.pill.PillBar
+import dev.patrickgold.florisboard.dictate.pill.PillBarState
+import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
+
+/**
+ * Dictate Voice: what the keyboard window shows instead of the typing keyboard and the Smartbar. One
+ * compact strip: the microphone, what it is doing, the way to the next keyboard, and — right after a
+ * dictation — the same three rewrite buttons the floating pill offers.
+ */
+@Composable
+fun VoiceOnlyPanel() {
+    val context = LocalContext.current
+    val state by DictateController.state.collectAsState()
+    val bar by DictateController.pillBar.collectAsState()
+
+    val busy = state is DictateController.UiState.Transcribing || state is DictateController.UiState.Rewording
+    val recording = state is DictateController.UiState.Recording
+    val surface = Color(0xFF1E1E22)
+    val accent = Color(0xFF30B7E6)
+    val recordingRed = Color(0xFFEC6A5E)
+    val rewordingPurple = Color(0xFF7C4DFF)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(surface)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (bar !is PillBarState.Hidden) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val working = (bar as? PillBarState.Busy)?.action
+                for (action in PillRewriteAction.entries) {
+                    val label = when (action) {
+                        PillRewriteAction.FIX_GRAMMAR -> stringResource(R.string.dictate__pill_fix_grammar)
+                        PillRewriteAction.IMPROVE_WRITING -> stringResource(R.string.dictate__pill_improve_writing)
+                        PillRewriteAction.MAKE_FORMAL -> stringResource(R.string.dictate__pill_make_formal)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .alpha(if (working == null || working == action) 1f else 0.4f)
+                            .clip(RoundedCornerShape(19.dp))
+                            .background(if (working == action) rewordingPurple else Color(0x33FFFFFF))
+                            .clickable(enabled = PillBar.accepts(bar)) {
+                                DictateController.rewriteLastDictation(context, action)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = if (working == action) "\u2026" else label,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .clickable(enabled = bar !is PillBarState.Busy) { DictateController.dismissPillBar() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_dictate_overlay_close),
+                        contentDescription = stringResource(R.string.dictate__pill_close),
+                        tint = Color.White.copy(alpha = 0.8f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.dictate__voice_panel_switch_keyboard),
+                    ) { FlorisImeService.switchToNextInputMethod() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = stringResource(R.string.dictate__voice_panel_switch_keyboard),
+                    tint = Color.White.copy(alpha = 0.85f),
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = when (val s = state) {
+                    is DictateController.UiState.Recording -> stringResource(R.string.dictate__voice_panel_stop)
+                    is DictateController.UiState.Transcribing -> stringResource(R.string.dictate__status_transcribing)
+                    is DictateController.UiState.Rewording -> s.label
+                    is DictateController.UiState.Error -> s.message
+                    else -> stringResource(R.string.dictate__voice_panel_record)
+                },
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 15.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            recording -> recordingRed
+                            busy -> rewordingPurple
+                            else -> accent
+                        },
+                    )
+                    .clickable {
+                        if (state is DictateController.UiState.Error) DictateController.clearError()
+                        DictateController.onMicClick(context)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (recording || busy) R.drawable.ic_dictate_overlay_stop else R.drawable.ic_dictate_overlay_mic,
+                    ),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+    }
+}

@@ -38,6 +38,12 @@ import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.audio.AudioConcat
+import dev.patrickgold.florisboard.dictate.pill.PillBar
+import dev.patrickgold.florisboard.dictate.pill.PillBarState
+import dev.patrickgold.florisboard.dictate.pill.PillDelivered
+import dev.patrickgold.florisboard.dictate.pill.PillDelivery
+import dev.patrickgold.florisboard.dictate.pill.PillRewrite
+import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
 import dev.patrickgold.florisboard.dictate.audio.AudioConvert
 import dev.patrickgold.florisboard.dictate.audio.AudioDecode
 import dev.patrickgold.florisboard.dictate.audio.AudioLevelSmoother
@@ -1635,6 +1641,7 @@ object DictateController {
         transcribeJob = null
         _pendingPrompts.value = emptyList()
         _state.value = UiState.Idle
+        pillRewriteEnded()
     }
 
     /**
@@ -1644,6 +1651,8 @@ object DictateController {
      */
     private fun startRecording(context: Context, seedAccumulatedMs: Long = 0L) {
         if (_state.value is UiState.Recording) return
+        // A new dictation makes the pill's rewrite buttons stale (Dictate Voice).
+        pillRecordingStarted()
         // The state only turns to Recording at the very end of [startJob], after audio focus, Bluetooth SCO
         // and the realtime socket. A second start inside that window (a second tap on a mic that has not
         // visibly reacted yet, the bubble and the keyboard at once) used to launch a second job, and both
@@ -2631,6 +2640,8 @@ object DictateController {
         var continues = false
         // What the field now ends in, separator included, when it is this dictation as written (#468).
         var inField = ""
+        // Where the text went, for the pill's rewrite buttons: true when only the clipboard has it.
+        var pillOnClipboard = false
         if (finalizeViaComposing) {
             // Realtime (#128): replace the live-streamed preview with the finished (reworded) result via the
             // minimal diff, then honor auto-enter — instead of committing on top of the preview.
@@ -2664,6 +2675,7 @@ object DictateController {
             // Off the main thread for the overlay, like every other accessibility write: this one ends
             // in the same resolve-focus-write-verify round trip (see [writeToSink]).
             val landed = if (clipboardInsteadOfField(lead + written + trail, appContext)) {
+                pillOnClipboard = true
                 deliverToClipboard(appContext, lead + written + trail)
                 true
             } else if (outputTarget == OutputTarget.OVERLAY) {
@@ -2678,6 +2690,7 @@ object DictateController {
             // This branch never went through commitOutput, so it never saw the insert-failure check
             // either (issue #277) — a swallowed write finished as Idle, i.e. a green check.
             if (reportOverlayInsertFailure(appContext, landed, outputText)) {
+                trackPillDelivery(appContext, outputText, "", "", onClipboard = true)
                 rememberLastDictation(appContext, outputText)
                 recordHistory(appContext, outputText, originalForHistory, recordedSeconds, capture, reworded = isLive)
                 discardRetainedAudio()
@@ -2706,6 +2719,7 @@ object DictateController {
             }
             continues = seam.continues
             val committed = if (clipboardInsteadOfField(lead + casedOutput + trail, appContext)) {
+                pillOnClipboard = true
                 deliverToClipboard(appContext, lead + casedOutput + trail)
             } else {
                 commitOutput(appContext, lead + casedOutput + trail)
@@ -2716,6 +2730,7 @@ object DictateController {
             // (Gemini's Compose box, WebViews). Don't flash a false green check — surface an error, and
             // put the text somewhere the user can actually reach.
             if (!committed && outputTarget == OutputTarget.OVERLAY && outputText.isNotEmpty()) {
+                trackPillDelivery(appContext, outputText, "", "", onClipboard = true)
                 rememberLastDictation(appContext, outputText)
                 if (capture?.isReplay != true) {
                     DictateStats.recordDictation(prefs, outputText, recordedSeconds)
@@ -2743,6 +2758,7 @@ object DictateController {
         rememberLastDictation(appContext, dictated)
         lastDictationLead = lead
         lastDictationTrail = trail
+        trackPillDelivery(appContext, dictated, lead, trail, pillOnClipboard)
         // For the next dictation to put the stop back (#468), and only where it can: the field ends in this
         // one, and not in a mark of its own, which a mapping may have written. Not inside a sentence that
         // goes on behind the cursor (#476), where no stop belongs.
@@ -4336,6 +4352,165 @@ object DictateController {
         clearError()
     }
 
+    // --- Dictate Voice: the pill's three one-tap rewrites ----------------------------------------------
+
+    private val _pillBar = MutableStateFlow<PillBarState>(PillBarState.Hidden)
+
+    /** What the strip of rewrite buttons on the floating pill (and on the voice keyboard) is doing. */
+    val pillBar: StateFlow<PillBarState> = _pillBar.asStateFlow()
+
+    /** The last dictation as delivered, and the target it went to, so a rewrite can find it again. */
+    private var pillDelivered: PillDelivered? = null
+    private var pillTarget: OutputTarget = OutputTarget.OVERLAY
+    private var pillCollapseJob: Job? = null
+
+    private suspend fun trackPillDelivery(context: Context, text: String, lead: String, trail: String, onClipboard: Boolean) {
+        if (text.isBlank() || outputTarget == OutputTarget.RECOGNITION_SERVICE || isSensitiveDictationField(context)) {
+            pillCleared()
+            return
+        }
+        pillDelivered = PillDelivered(
+            text = text, lead = lead, trail = trail,
+            delivery = if (onClipboard) PillDelivery.CLIPBOARD else PillDelivery.FIELD,
+        )
+        pillTarget = outputTarget
+        openPillBar()
+    }
+
+    private fun openPillBar() {
+        _pillBar.value = PillBar.onDictationFinished(SystemClock.elapsedRealtime())
+        scheduleCollapse()
+    }
+
+    /** Collapses the strip back to the idle pill once its countdown has run out. */
+    private fun scheduleCollapse() {
+        pillCollapseJob?.cancel()
+        val open = _pillBar.value as? PillBarState.Open ?: return
+        pillCollapseJob = scope.launch {
+            delay((open.expiresAtMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L) + 50L)
+            _pillBar.value = PillBar.onTick(_pillBar.value, SystemClock.elapsedRealtime())
+            if (_pillBar.value is PillBarState.Hidden) pillDelivered = null
+        }
+    }
+
+    private fun pillCleared() {
+        pillCollapseJob?.cancel()
+        pillDelivered = null
+        _pillBar.value = PillBarState.Hidden
+    }
+
+    private fun pillRecordingStarted() {
+        pillCollapseJob?.cancel()
+        pillDelivered = null
+        _pillBar.value = PillBar.onRecordingStarted()
+    }
+
+    /** The rewrite ended or was stopped: the strip comes back, with a fresh countdown, for the next one. */
+    private fun pillRewriteEnded() {
+        val after = PillBar.onRewriteEnded(_pillBar.value, SystemClock.elapsedRealtime())
+        _pillBar.value = after
+        if (after is PillBarState.Open) scheduleCollapse()
+    }
+
+    /** The × on the strip. */
+    fun dismissPillBar() {
+        val after = PillBar.onClose(_pillBar.value)
+        if (after is PillBarState.Hidden) pillCleared()
+    }
+
+    /**
+     * One of the pill's three buttons: rewrites the last dictation and puts the result where the dictation
+     * went. In a field the old span is deleted and the new text written in its place (only when the field
+     * still ends in exactly that span, so the user's own text is never touched); on the clipboard the new
+     * text replaces the old. The new text becomes the tracked one, so rewrites chain. A rewrite that cannot
+     * be written back lands on the clipboard instead of nowhere.
+     */
+    fun rewriteLastDictation(context: Context, action: PillRewriteAction) {
+        val appContext = context.applicationContext
+        val delivered = pillDelivered ?: return
+        if (!PillBar.accepts(_pillBar.value)) return // busy or gone: no second request
+        if (_state.value !is UiState.Idle && _state.value !is UiState.Error) return
+        currentRewordingBlocker()?.let { blocker ->
+            val message = when (blocker) {
+                RewordingBlocker.NO_KEY -> appContext.getString(R.string.dictate__pill_rewrite_needs_setup)
+                RewordingBlocker.NO_MODEL -> rewordingBlockedMessage(appContext, blocker)
+            }
+            android.widget.Toast.makeText(appContext, message, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        warmUpRewordingServer()
+        _pillBar.value = PillBar.onTap(_pillBar.value, action)
+        pillCollapseJob?.cancel()
+        val label = when (action) {
+            PillRewriteAction.FIX_GRAMMAR -> appContext.getString(R.string.dictate__pill_fix_grammar)
+            PillRewriteAction.IMPROVE_WRITING -> appContext.getString(R.string.dictate__pill_improve_writing)
+            PillRewriteAction.MAKE_FORMAL -> appContext.getString(R.string.dictate__pill_make_formal)
+        }
+        _state.value = UiState.Rewording(label)
+        rewordJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val raw = requestReword(action.instruction, delivered.text)
+                val rewritten = PillRewrite.clean(raw, delivered.text)
+                if (rewritten == null) {
+                    _state.value = UiState.Error(
+                        message = appContext.getString(R.string.dictate__error_rewording_failed),
+                        kind = DictateApiException.Kind.UNKNOWN,
+                    )
+                    return@launch
+                }
+                pillDelivered = deliverRewrite(appContext, delivered, rewritten)
+                lastRewrittenText(appContext, rewritten)
+                _state.value = UiState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DictateApiException) {
+                _state.value = apiError(e, appContext, canResend = false, stage = Stage.REWORDING)
+            } catch (t: Throwable) {
+                _state.value = UiState.Error(
+                    message = appContext.getString(R.string.dictate__error_rewording_failed),
+                    kind = DictateApiException.Kind.UNKNOWN,
+                    detail = t.message?.takeIf { it.isNotBlank() },
+                )
+            } finally {
+                rewordJob = null
+                pillRewriteEnded()
+            }
+        }
+    }
+
+    /** Puts [rewritten] where [delivered] went; returns what is tracked afterwards. */
+    private suspend fun deliverRewrite(context: Context, delivered: PillDelivered, rewritten: String): PillDelivered {
+        if (delivered.delivery == PillDelivery.CLIPBOARD) {
+            deliverToClipboard(context, rewritten)
+            return delivered.copy(text = rewritten)
+        }
+        outputTarget = pillTarget
+        val sink = sink(context)
+        val deleted = withContext(if (pillTarget == OutputTarget.OVERLAY) Dispatchers.IO else Dispatchers.Main) {
+            delivered.deleteCandidates().firstOrNull { sink.deleteLastText(it) }
+        }
+        if (deleted == null) {
+            // The field no longer ends in the dictation (the user kept typing, or the app swallowed the
+            // edit): leave it alone and hand over the result on the clipboard.
+            deliverToClipboard(context, rewritten)
+            return delivered
+        }
+        val written = delivered.replacementFor(deleted, rewritten)
+        if (!writeToSink(sink, written)) {
+            // Put back what was taken out, and keep the rewrite on the clipboard.
+            writeToSink(sink, deleted)
+            deliverToClipboard(context, rewritten)
+            return delivered
+        }
+        return delivered.afterRewrite(rewritten, deleted)
+    }
+
+    /** Keeps the re-insert cache in step with the rewrite, so "Undo" removes what is in the field now. */
+    private suspend fun lastRewrittenText(context: Context, text: String) {
+        if (!prefs.dictate.rememberLastDictation.get() || isSensitiveDictationField(context)) return
+        prefs.dictate.lastDictation.set(text)
+    }
+
     /**
      * Undo (issue #133): removes the last successful dictation from the focused field again — the
      * inverse of [reinsertLastDictation]. Used by the floating button's optional undo control, so it
@@ -4364,6 +4539,7 @@ object DictateController {
         lastDictationLead = ""
         lastDictationTrail = ""
         scope.launch { prefs.dictate.lastDictation.set("") }
+        pillCleared()
         clearError()
         return true
     }

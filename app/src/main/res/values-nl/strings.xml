@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate</string>
+    <string name="app_name">Dictate Voice</string>
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">Pauze</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">Wacht</string>
     <string name="key_popup__threedots_alt" comment="Content description for the three-dots icon in a key popup">Pictogram met drie puntjes. Indien zichtbaar, geeft dit aan dat er meer letters gebruikt kunnen worden als u de toets langer ingedrukt houdt.</string>
@@ -1152,7 +1152,6 @@
     <string name="unit__percent__symbol">{v} %</string>
     <string name="unit__display_pixel__symbol">{v} dp</string>
     <string name="unit__display_pixel_per_seconds__symbol">{v} dp/s</string>
-    <string name="dictate__accessibility_service_label">Zwevende knop van Dictate</string>
     <string name="dictate__accessibility_service_summary">Toon een zwevende knop om in elk tekstveld te dicteren.</string>
     <string name="dictate__accessibility_service_description">Dictate gebruikt deze service voor de zwevende dicteerknop. Wanneer ingeschakeld detecteert deze wanneer een tekstveld de focus heeft in een willekeurige app — zodat de knop kan verschijnen — en voegt je getranscribeerde spraak in dat veld in. Dictate leest alleen het gefocuste veld om je tekst op de cursor te plaatsen; het verzamelt, bewaart of deelt geen andere scherminhoud.</string>
     <string name="dictate__overlay_notification_channel">Zwevende dicteerknop</string>
@@ -1254,7 +1253,6 @@
     <string name="dictate__voice_input_transcribing">Transcriberen…</string>
     <string name="dictate__voice_input_stop">Klaar</string>
     <string name="dictate__voice_input_hint">Tik om te verzenden</string>
-    <string name="dictate__voice_ime_label">Dictate spraakinvoer</string>
     <string name="dictate__error_no_api_key">Geen API-sleutel ingesteld – stel deze in via de Dictate-instellingen.</string>
     <string name="dictate__error_transcription_failed">Transcriptie mislukt.</string>
     <string name="dictate__error_unknown">Onbekende fout tijdens de transcriptie.</string>

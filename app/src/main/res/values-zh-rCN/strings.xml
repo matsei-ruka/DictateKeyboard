@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate</string>
+    <string name="app_name">Dictate Voice</string>
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">暂停</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">等待</string>
     <string name="key_popup__threedots_alt" comment="Content description for the three-dots icon in a key popup">三点图标。如果可见，表明长按后可使用更多字符。</string>
@@ -1245,7 +1245,6 @@
     <string name="unit__percent__symbol">{v}%</string>
     <string name="unit__display_pixel__symbol">{v} dp</string>
     <string name="unit__display_pixel_per_seconds__symbol">{v} dp/秒</string>
-    <string name="dictate__accessibility_service_label">Dictate 悬浮按钮</string>
     <string name="dictate__accessibility_service_summary">显示一个悬浮按钮，可向任意文本框听写。</string>
     <string name="dictate__accessibility_service_description">Dictate 使用此服务来提供悬浮听写按钮。启用后，它会检测任意应用中文本框何时获得焦点（以便按钮可以出现），并将转写的语音插入该文本框。Dictate 仅读取获得焦点的文本框，以便将文本放置在光标处；它不会收集、存储或分享任何其他屏幕内容。</string>
     <string name="dictate__overlay_notification_channel">悬浮听写按钮</string>
@@ -1347,7 +1346,6 @@
     <string name="dictate__voice_input_transcribing">正在转写…</string>
     <string name="dictate__voice_input_stop">完成</string>
     <string name="dictate__voice_input_hint">点按发送</string>
-    <string name="dictate__voice_ime_label">Dictate 语音输入</string>
     <string name="dictate__error_no_api_key">未设置 API 密钥——请在 Dictate 设置中配置。</string>
     <string name="dictate__error_transcription_failed">转录失败。</string>
     <string name="dictate__error_unknown">转录时发生未知错误。</string>

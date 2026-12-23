@@ -577,7 +577,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         // system settings). Default off — opt-in feature.
         val floatingButtonEnabled = boolean(
             key = "dictate__floating_button_enabled",
-            default = false,
+            default = true, // Dictate Voice: the pill is the main surface
         )
         // When the floating button comes up (issue #439): as soon as a field is selected, only while a
         // keyboard is open, or also over the Dictate keyboard. Replaces the boolean

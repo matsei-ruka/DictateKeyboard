@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate</string>
+    <string name="app_name">Dictate Voice</string>
 
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">暫停</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">等待</string>
@@ -1929,7 +1929,6 @@
     <!-- Strings for the Dictate AI voice features (panel, settings, onboarding). -->
 
     <!-- Dictate floating button / accessibility service (issue #88) -->
-    <string name="dictate__accessibility_service_label" comment="Name of the Dictate accessibility service, shown in the system accessibility settings list">Dictate 浮動按鈕</string>
     <string name="dictate__accessibility_service_summary" comment="Short one-line summary of the accessibility service in the system settings">顯示浮動按鈕，把語音輸入到任何文字欄位。</string>
     <string name="dictate__accessibility_service_description" comment="Full disclosure shown in the system accessibility settings explaining what the service does and why">Dictate 使用這項服務來驅動浮動語音輸入按鈕。啟用後，它會偵測任何應用程式中文字欄位是否取得焦點 —— 讓按鈕得以出現 —— 並把你轉錄出來的語音插入該欄位。Dictate 只會讀取取得焦點的欄位，以便把文字放在游標位置；它不會收集、儲存或分享其他畫面內容。</string>
     <string name="dictate__overlay_notification_channel" comment="Name of the notification channel for the floating-button recording notification">浮動語音輸入按鈕</string>
@@ -2066,7 +2065,6 @@
     <string name="dictate__voice_input_transcribing" comment="Status in the system voice-input popup while transcribing (issue #67)">轉錄中…</string>
     <string name="dictate__voice_input_stop" comment="Button in the system voice-input popup to stop recording and transcribe now (issue #67)">完成</string>
     <string name="dictate__voice_input_hint" comment="Subtle hint under the orb in the voice-input UI (issue #67)">點一下傳送</string>
-    <string name="dictate__voice_ime_label" comment="Name of the Dictate voice input method shown in system keyboard settings (issue #67)">Dictate 語音輸入</string>
     <string name="dictate__error_no_api_key" comment="Error when no API key is configured">尚未設定 API 金鑰 – 請到 Dictate 設定中新增。</string>
     <string name="dictate__error_no_rewording_model" comment="Error when a rewording is asked for but the rewording provider has no model chosen and no default of its own. %1$s is the provider's name, e.g. Mistral AI or Ollama.">請為 %1$s 選擇改寫模型</string>
     <string name="dictate__error_transcription_failed" comment="Generic transcription failure">轉錄失敗。</string>
