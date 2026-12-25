@@ -49,6 +49,16 @@ import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.pill.PillBar
 import dev.patrickgold.florisboard.dictate.pill.PillBarState
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import dev.patrickgold.florisboard.dictate.arianne.ArianneEmblemCanvas
 import dev.patrickgold.florisboard.dictate.arianne.AriannePrefs
 import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
 
@@ -164,31 +174,41 @@ fun VoiceOnlyPanel() {
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
+            val theme = AriannePrefs.currentTheme(prefs)
+            val inf = rememberInfiniteTransition(label = "ariannePanelPulse")
+            val animPhase by inf.animateFloat(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1350, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "ariannePanelPhase",
+            )
             Box(
                 modifier = Modifier
                     .size(56.dp)
                     .clip(CircleShape)
-                    .background(
-                        when {
-                            recording -> recordingRed
-                            busy -> rewordingPurple
-                            else -> accent
-                        },
-                    )
+                    .background(Color(theme.pillBg))
                     .clickable {
                         if (state is DictateController.UiState.Error) DictateController.clearError()
                         DictateController.onMicClick(context)
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painter = painterResource(
-                        if (recording || busy) R.drawable.ic_dictate_overlay_stop else R.drawable.ic_dictate_overlay_mic,
-                    ),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp),
-                )
+                Canvas(modifier = Modifier.size(52.dp)) {
+                    drawIntoCanvas { c ->
+                        ArianneEmblemCanvas.draw(
+                            canvas = c.nativeCanvas,
+                            theme = theme,
+                            width = size.width,
+                            height = size.height,
+                            recording = recording || busy,
+                            pulse = if (recording) 0.72f else if (busy) 0.38f else 0f,
+                            phase = if (recording || busy) animPhase else 0f,
+                        )
+                    }
+                }
             }
         }
     }

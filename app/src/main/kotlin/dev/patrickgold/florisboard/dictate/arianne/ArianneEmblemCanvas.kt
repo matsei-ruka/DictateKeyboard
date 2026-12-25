@@ -3,7 +3,11 @@ package dev.patrickgold.florisboard.dictate.arianne
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
+import kotlin.math.PI
+import kotlin.math.sin
 import android.graphics.Typeface
 
 /**
@@ -20,6 +24,7 @@ object ArianneEmblemCanvas {
         height: Float,
         recording: Boolean = false,
         pulse: Float = 0f,
+        phase: Float = 0f,
     ) {
         val size = minOf(width, height)
         if (size <= 0f) return
@@ -54,17 +59,40 @@ object ArianneEmblemCanvas {
             strokeJoin = Paint.Join.ROUND
         }
 
-        // Subtle recording glow halo around medallion
+        // Live pulsing radial halo + 3 staggered concentric ripple rings while recording
         if (recording) {
-            val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                color = theme.accent.toInt()
-                alpha = (42 + (pulse * 48f).toInt()).coerceIn(25, 110)
+            val energy = pulse.coerceIn(0f, 1f)
+            val accentRgb = theme.accent.toInt() and 0x00FFFFFF
+            val auraAlpha = (65 + (energy * 95f).toInt()).coerceIn(50, 165)
+            val auraRadius = size * (0.48f + energy * 0.06f)
+            val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx, cy, auraRadius.coerceAtLeast(1f),
+                    intArrayOf((auraAlpha shl 24) or accentRgb, ((auraAlpha / 3) shl 24) or accentRgb, 0x00000000),
+                    floatArrayOf(0f, 0.58f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
             }
-            canvas.drawCircle(cx, cy, size * (0.46f + pulse * 0.04f), halo)
+            canvas.drawCircle(cx, cy, auraRadius, auraPaint)
+
+            val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = (1.6f + energy * 1.4f) * s
+            }
+            for (ringIdx in 0..2) {
+                val p = (phase + ringIdx / 3f) % 1f
+                val r = size * (0.28f + p * (0.20f + energy * 0.05f))
+                val a = ((1f - p) * (120f + energy * 110f)).toInt().coerceIn(0, 230)
+                ringPaint.color = (a shl 24) or accentRgb
+                canvas.drawCircle(cx, cy, r, ringPaint)
+            }
         }
 
         canvas.save()
+        if (recording) {
+            val breath = 1f + 0.045f * sin(phase * 2f * PI.toFloat()) + 0.085f * pulse.coerceIn(0f, 1f)
+            canvas.scale(breath, breath, cx, cy)
+        }
         canvas.translate(cx - 50f * s, cy - 50f * s)
 
         when (theme) {

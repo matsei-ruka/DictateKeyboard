@@ -2394,20 +2394,28 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         }
     }
 
-    // --- Arianne Signature Pill Skin (11 selectable themes, zero generic microphones) -----------
+    // --- Arianne Signature Pill Skin (11 selectable themes + SUPER recording/shimmer effects) ---
 
     private inner class AriannePillSkin(
         context: Context,
         private val theme: AriannePillTheme,
     ) : BubbleSkin {
-        private val pillHeight = sdp(48)
-        private val idleWidth = sdp(56)
-        private val expandedWidth = sdp(132)
-        private val emblemSize = sdp(36)
+        private val pillHeight = sdp(52)
+        private val idleWidth = sdp(58)
+        private val expandedWidth = sdp(186)
+        private val emblemSize = sdp(40)
 
         private var isExpanded = false
         private var isRecording = false
-        private var pulseLevel = 0f
+        private var isShimmering = false
+        private var flashKind: FlashKind? = null
+        private var flashProgress = 0f
+        private var targetLevel = 0f
+        private var smoothedLevel = 0f
+        private var animPhase = 0f
+
+        private var loopAnimator: ValueAnimator? = null
+        private var flashAnimator: ValueAnimator? = null
 
         override val shapeWidth: Int get() = if (isExpanded) expandedWidth else idleWidth
         override val shapeHeight: Int get() = pillHeight
@@ -2420,6 +2428,172 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         }
         override val sideButtonForeground: Int get() = theme.textPrimary.toInt()
 
+        private fun formatElapsed(ms: Long): String {
+            val totalSec = (ms / 1000L).coerceAtLeast(0L)
+            val mins = totalSec / 60L
+            val secs = totalSec % 60L
+            return "%d:%02d".format(mins, secs)
+        }
+
+        private inner class PillSurfaceView(ctx: Context) : View(ctx) {
+            private val rect = android.graphics.RectF()
+            private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+            private val fxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                if (w <= 0f || h <= 0f) return
+                val inset = dpf(1.5f)
+                rect.set(inset, inset, w - inset, h - inset)
+                val radius = if (theme.isRetroKeycap) sdpf(14f) else h / 2f
+                val accentRgb = theme.accent.toInt() and 0x00FFFFFF
+
+                // Base surface
+                fillPaint.color = theme.pillBg.toInt()
+                canvas.drawRoundRect(rect, radius, radius, fillPaint)
+
+                // Recording: soft inner accent aura wash on the left + breathing glowing border
+                if (isRecording) {
+                    val washAlpha = (22 + (smoothedLevel * 38f).toInt()).coerceIn(18, 72)
+                    fxPaint.shader = android.graphics.RadialGradient(
+                        sdpf(26f), h / 2f, (w * 0.58f).coerceAtLeast(1f),
+                        intArrayOf((washAlpha shl 24) or accentRgb, 0x00000000),
+                        floatArrayOf(0f, 1f),
+                        android.graphics.Shader.TileMode.CLAMP,
+                    )
+                    canvas.drawRoundRect(rect, radius, radius, fxPaint)
+                    fxPaint.shader = null
+                }
+
+                // Transcribing / Rewording: smooth diagonal shimmer gradient sweep across pill surface
+                if (isShimmering) {
+                    val sweepX = -w * 0.5f + animPhase * (w * 2.0f)
+                    val band = w * 0.42f
+                    val shimmerAlpha = if (theme.isDark) 70 else 58
+                    fxPaint.shader = android.graphics.LinearGradient(
+                        sweepX - band, 0f, sweepX + band, h,
+                        intArrayOf(0x00000000, (shimmerAlpha shl 24) or accentRgb, 0x00000000),
+                        floatArrayOf(0f, 0.5f, 1f),
+                        android.graphics.Shader.TileMode.CLAMP,
+                    )
+                    canvas.drawRoundRect(rect, radius, radius, fxPaint)
+                    fxPaint.shader = null
+                }
+
+                // Completion / Error tactile flash wash
+                val fk = flashKind
+                if (fk != null && flashProgress < 1f) {
+                    val flashRgb = if (fk == FlashKind.SUCCESS) accentRgb else 0xD61F2C
+                    val fa = ((1f - flashProgress) * 85f).toInt().coerceIn(0, 95)
+                    fxPaint.color = (fa shl 24) or flashRgb
+                    canvas.drawRoundRect(rect, radius, radius, fxPaint)
+                }
+
+                // Crisp border (glowing & breathing in accent during recording/shimmer/flash)
+                when {
+                    fk != null && flashProgress < 1f -> {
+                        val flashRgb = if (fk == FlashKind.SUCCESS) accentRgb else 0xD61F2C
+                        val ba = ((1f - flashProgress) * 230f).toInt().coerceIn(60, 255)
+                        borderPaint.strokeWidth = dpf(2.2f)
+                        borderPaint.color = (ba shl 24) or flashRgb
+                        canvas.drawRoundRect(rect, radius, radius, borderPaint)
+                    }
+                    isRecording -> {
+                        val pulseGlow = 0.55f + 0.45f * kotlin.math.sin(animPhase * 2f * kotlin.math.PI.toFloat())
+                        val ba = (145 + (pulseGlow * 55f + smoothedLevel * 55f).toInt()).coerceIn(140, 255)
+                        borderPaint.strokeWidth = dpf(1.6f + smoothedLevel * 1.1f)
+                        borderPaint.color = (ba shl 24) or accentRgb
+                        canvas.drawRoundRect(rect, radius, radius, borderPaint)
+                    }
+                    isShimmering -> {
+                        val sweepX = -w * 0.4f + animPhase * (w * 1.8f)
+                        borderPaint.strokeWidth = dpf(1.8f)
+                        borderPaint.shader = android.graphics.LinearGradient(
+                            sweepX - w * 0.35f, 0f, sweepX + w * 0.35f, h,
+                            intArrayOf(theme.pillBorder.toInt(), theme.accent.toInt(), theme.pillBorder.toInt()),
+                            floatArrayOf(0f, 0.5f, 1f),
+                            android.graphics.Shader.TileMode.CLAMP,
+                        )
+                        canvas.drawRoundRect(rect, radius, radius, borderPaint)
+                        borderPaint.shader = null
+                    }
+                    else -> {
+                        borderPaint.strokeWidth = dpf(1f)
+                        borderPaint.color = theme.pillBorder.toInt()
+                        canvas.drawRoundRect(rect, radius, radius, borderPaint)
+                    }
+                }
+            }
+        }
+
+        private inner class ReactiveWaveformView(ctx: Context) : View(ctx) {
+            private val barCount = 11
+            private val barHeights = FloatArray(barCount) { 0.18f }
+            private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            private val barRect = android.graphics.RectF()
+
+            fun reset() {
+                for (i in 0 until barCount) barHeights[i] = 0.18f
+            }
+
+            fun step() {
+                val center = (barCount - 1) / 2f
+                val energy = smoothedLevel.coerceIn(0f, 1f)
+                for (i in 0 until barCount) {
+                    val dist = kotlin.math.abs(i - center) / center
+                    val envelope = 1f - dist * 0.55f
+                    val wave = 0.5f + 0.5f * kotlin.math.sin(animPhase * 4f * kotlin.math.PI.toFloat() - dist * 2.4f + i * 0.45f)
+                    val target = (0.14f + (0.12f + energy * 0.88f) * envelope * (0.45f + 0.55f * wave)).coerceIn(0.14f, 1f)
+                    barHeights[i] += (target - barHeights[i]) * 0.32f
+                }
+            }
+
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val w = width.toFloat()
+                val h = height.toFloat()
+                if (w <= 0f || h <= 0f) return
+                val slotW = w / barCount
+                val barW = (slotW * 0.56f).coerceAtLeast(dpf(2.2f))
+                val radius = barW / 2f
+                val accentColor = theme.accent.toInt()
+                val accentRgb = accentColor and 0x00FFFFFF
+                val secondaryColor = if (theme.isDark) theme.emblemAccent.toInt() else theme.emblemPrimary.toInt()
+
+                barPaint.shader = android.graphics.LinearGradient(
+                    0f, 0f, 0f, h,
+                    intArrayOf(accentColor, secondaryColor),
+                    null,
+                    android.graphics.Shader.TileMode.CLAMP,
+                )
+
+                for (i in 0 until barCount) {
+                    val norm = barHeights[i]
+                    val bh = (h * norm).coerceAtLeast(barW)
+                    val cx = slotW * (i + 0.5f)
+                    val top = (h - bh) / 2f
+                    val bottom = top + bh
+
+                    // Soft glow behind active bars
+                    if (norm > 0.38f) {
+                        val ga = ((norm - 0.35f) * 95f).toInt().coerceIn(0, 75)
+                        glowPaint.color = (ga shl 24) or accentRgb
+                        barRect.set(cx - barW * 0.9f, top - dpf(1.5f), cx + barW * 0.9f, bottom + dpf(1.5f))
+                        canvas.drawRoundRect(barRect, barW, barW, glowPaint)
+                    }
+
+                    barRect.set(cx - barW / 2f, top, cx + barW / 2f, bottom)
+                    canvas.drawRoundRect(barRect, radius, radius, barPaint)
+                }
+            }
+        }
+
+        private val surfaceView = PillSurfaceView(context)
+
         private val emblemView = object : View(context) {
             override fun onDraw(canvas: Canvas) {
                 super.onDraw(canvas)
@@ -2429,13 +2603,22 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                     width = width.toFloat(),
                     height = height.toFloat(),
                     recording = isRecording,
-                    pulse = pulseLevel,
+                    pulse = smoothedLevel,
+                    phase = animPhase,
                 )
             }
         }
 
-        private val waveView = WaveformView(context, barCount = 5).apply {
-            barColor = theme.accent.toInt()
+        private val waveView = ReactiveWaveformView(context).apply {
+            visibility = View.GONE
+        }
+
+        private val timerLabel = TextView(context).apply {
+            setTextColor(theme.textPrimary.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            maxLines = 1
+            text = "0:00"
             visibility = View.GONE
         }
 
@@ -2447,96 +2630,178 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             visibility = View.GONE
         }
 
-        private val pillBox = LinearLayout(context).apply {
+        private val contentRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(sdp(9), sdp(5), sdp(10), sdp(5))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = if (theme.isRetroKeycap) sdpf(14f) else sdpf(24f)
-                setColor(theme.pillBg.toInt())
-                setStroke(dp(1), theme.pillBorder.toInt())
-            }
-            elevation = sdpf(7f)
+            setPadding(sdp(9), sdp(5), sdp(12), sdp(5))
             addView(emblemView, LinearLayout.LayoutParams(emblemSize, emblemSize))
             addView(
                 waveView,
-                LinearLayout.LayoutParams(sdp(58), sdp(26)).apply { leftMargin = sdp(8) },
+                LinearLayout.LayoutParams(sdp(76), sdp(28)).apply { leftMargin = sdp(6) },
+            )
+            addView(
+                timerLabel,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    leftMargin = sdp(7)
+                },
             )
             addView(
                 statusLabel,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    leftMargin = sdp(6)
+                    leftMargin = sdp(8)
                 },
             )
+        }
+
+        private val pillContainer = FrameLayout(context).apply {
+            elevation = sdpf(8f)
+            addView(surfaceView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(contentRow, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
 
         override val root: FrameLayout = FrameLayout(context).apply {
             val totalW = expandedWidth + canvasOverhang
             addView(
-                pillBox,
+                pillContainer,
                 FrameLayout.LayoutParams(idleWidth, pillHeight, Gravity.CENTER),
             )
             layoutParams = android.view.ViewGroup.LayoutParams(totalW, pillHeight)
         }
 
+        private fun startLoopAnimator() {
+            if (loopAnimator?.isRunning == true) return
+            loopAnimator?.cancel()
+            loopAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1400L
+                repeatCount = ValueAnimator.INFINITE
+                interpolator = android.view.animation.LinearInterpolator()
+                addUpdateListener { anim ->
+                    animPhase = anim.animatedValue as Float
+                    if (isRecording) {
+                        smoothedLevel += (targetLevel - smoothedLevel) * 0.28f
+                        waveView.step()
+                        waveView.invalidate()
+                        emblemView.invalidate()
+                    }
+                    surfaceView.invalidate()
+                }
+                start()
+            }
+        }
+
+        private fun stopLoopAnimator() {
+            loopAnimator?.cancel()
+            loopAnimator = null
+            animPhase = 0f
+            targetLevel = 0f
+            smoothedLevel = 0f
+        }
+
         private fun updatePillSize(expanded: Boolean) {
             isExpanded = expanded
-            val lp = pillBox.layoutParams as FrameLayout.LayoutParams
+            val lp = pillContainer.layoutParams as FrameLayout.LayoutParams
             lp.width = if (expanded) expandedWidth else idleWidth
-            pillBox.layoutParams = lp
-            pillBox.requestLayout()
+            pillContainer.layoutParams = lp
+            pillContainer.requestLayout()
         }
 
         override fun applyState(state: DictateController.UiState) {
+            flashAnimator?.cancel()
+            flashAnimator = null
+            flashKind = null
+            flashProgress = 0f
+
             when (state) {
                 is DictateController.UiState.Recording -> {
                     isRecording = true
+                    isShimmering = false
+                    waveView.reset()
                     waveView.visibility = View.VISIBLE
+                    timerLabel.text = "0:00"
+                    timerLabel.visibility = View.VISIBLE
                     statusLabel.visibility = View.GONE
                     updatePillSize(expanded = true)
+                    startLoopAnimator()
                     emblemView.invalidate()
+                    surfaceView.invalidate()
                 }
-                is DictateController.UiState.Transcribing,
-                is DictateController.UiState.Rewording -> {
+                is DictateController.UiState.Transcribing -> {
                     isRecording = false
-                    pulseLevel = 0f
+                    isShimmering = true
                     waveView.visibility = View.GONE
-                    statusLabel.text = "\u2026"
+                    timerLabel.visibility = View.GONE
+                    statusLabel.setTextColor(theme.textPrimary.toInt())
+                    statusLabel.text = context.getString(R.string.dictate__status_transcribing)
                     statusLabel.visibility = View.VISIBLE
                     updatePillSize(expanded = true)
+                    startLoopAnimator()
                     emblemView.invalidate()
+                    surfaceView.invalidate()
+                }
+                is DictateController.UiState.Rewording -> {
+                    isRecording = false
+                    isShimmering = true
+                    waveView.visibility = View.GONE
+                    timerLabel.visibility = View.GONE
+                    statusLabel.setTextColor(theme.textPrimary.toInt())
+                    statusLabel.text = state.label.ifBlank { "…" }
+                    statusLabel.visibility = View.VISIBLE
+                    updatePillSize(expanded = true)
+                    startLoopAnimator()
+                    emblemView.invalidate()
+                    surfaceView.invalidate()
                 }
                 else -> {
                     isRecording = false
-                    pulseLevel = 0f
+                    isShimmering = false
+                    stopLoopAnimator()
                     waveView.visibility = View.GONE
+                    timerLabel.visibility = View.GONE
                     statusLabel.visibility = View.GONE
                     updatePillSize(expanded = false)
                     emblemView.invalidate()
+                    surfaceView.invalidate()
                 }
             }
         }
 
         override fun showFlash(kind: FlashKind) {
             isRecording = false
-            pulseLevel = 0f
+            isShimmering = false
+            stopLoopAnimator()
             waveView.visibility = View.GONE
-            statusLabel.text = if (kind == FlashKind.SUCCESS) "\u2713" else "!"
+            timerLabel.visibility = View.GONE
+            statusLabel.text = if (kind == FlashKind.SUCCESS) "✓ Done" else "!"
             statusLabel.setTextColor(if (kind == FlashKind.SUCCESS) theme.accent.toInt() else 0xFFD61F2C.toInt())
             statusLabel.visibility = View.VISIBLE
             updatePillSize(expanded = true)
+            flashKind = kind
+            flashProgress = 0f
+            flashAnimator?.cancel()
+            flashAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 520L
+                addUpdateListener { anim ->
+                    flashProgress = anim.animatedValue as Float
+                    surfaceView.invalidate()
+                }
+                start()
+            }
             emblemView.invalidate()
+            surfaceView.invalidate()
         }
 
         override fun onRecordingTick(level: Float, elapsedMs: Long) {
-            pulseLevel = level.coerceIn(0f, 1f)
-            waveView.push(pulseLevel)
-            emblemView.invalidate()
+            targetLevel = level.coerceIn(0f, 1f)
+            timerLabel.text = formatElapsed(elapsedMs)
         }
 
         override fun destroy() {
             isRecording = false
+            isShimmering = false
+            flashKind = null
+            stopLoopAnimator()
+            flashAnimator?.cancel()
+            flashAnimator = null
         }
     }
 
