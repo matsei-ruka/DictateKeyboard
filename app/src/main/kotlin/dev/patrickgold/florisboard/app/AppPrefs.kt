@@ -1138,6 +1138,48 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "dictate__auto_formatting_enabled",
             default = false,
         )
+
+        // --- Arianne features --------------------------------------------------------------------
+        val ariannePillTheme = string(
+            key = "arianne__pill_theme",
+            default = "valentino_crimson",
+        )
+        val arianneHistoryEncoded = string(
+            key = "arianne__history_encoded",
+            default = "",
+        )
+        val arianneAppToneEnabled = boolean(
+            key = "arianne__app_tone_enabled",
+            default = true,
+        )
+        val arianneAppToneRules = string(
+            key = "arianne__app_tone_rules",
+            default = "",
+        )
+        val ariannePillFixEnabled = boolean(
+            key = "arianne__pill_fix_enabled",
+            default = true,
+        )
+        val ariannePillImproveEnabled = boolean(
+            key = "arianne__pill_improve_enabled",
+            default = true,
+        )
+        val ariannePillFormalEnabled = boolean(
+            key = "arianne__pill_formal_enabled",
+            default = true,
+        )
+        val ariannePillCustomActions = string(
+            key = "arianne__pill_custom_actions",
+            default = "",
+        )
+        val arianneVoiceSnippets = string(
+            key = "arianne__voice_snippets",
+            default = "il mio sito -> https://www.matseiruka.com/",
+        )
+        val arianneOnboardingDone = boolean(
+            key = "arianne__onboarding_done",
+            default = false,
+        )
     }
 
     /**

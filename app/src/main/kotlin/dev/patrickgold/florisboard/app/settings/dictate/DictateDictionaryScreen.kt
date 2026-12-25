@@ -26,7 +26,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalContext
+import dev.patrickgold.florisboard.dictate.arianne.DictionaryBackup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +105,70 @@ fun DictateDictionaryScreen() = FlorisScreen {
 
     content {
         val navController = LocalNavController.current
+        val context = LocalContext.current
+
+        val exportLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("text/plain"),
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    val payload = DictionaryBackup.exportText(
+                        words = words,
+                        rules = mappings.items.map { it.from to it.to },
+                    )
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(payload.toByteArray(Charsets.UTF_8))
+                    }
+                    Toast.makeText(context, context.getString(R.string.arianne__dict_exported), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        val importLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                        .orEmpty()
+                    val parsed = DictionaryBackup.importContent(raw)
+                    val mergedWords = DictionaryBackup.mergeWords(words, parsed.words)
+                    val mergedRules = DictionaryBackup.mergeRules(
+                        mappings.items.map { it.from to it.to },
+                        parsed.rules,
+                    )
+                    scope.launch {
+                        prefs.dictate.customWords.set(mergedWords.joinToString("\n"))
+                        prefs.dictate.customMappings.set(
+                            DictateMappings(mergedRules.map { DictateMappings.Mapping(from = it.first, to = it.second) }),
+                        )
+                    }
+                    val msg = context.getString(R.string.arianne__dict_imported)
+                        .replace("{words}", parsed.words.size.toString())
+                        .replace("{rules}", parsed.rules.size.toString())
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch("arianne-dictionary.txt") },
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Icons.Default.FileUpload, contentDescription = null)
+                Text(" " + stringRes(R.string.arianne__dict_export))
+            }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("text/*", "application/json", "*/*")) },
+                modifier = Modifier.weight(1f),
+            ) {
+                Icon(Icons.Default.FileDownload, contentDescription = null)
+                Text(" " + stringRes(R.string.arianne__dict_import))
+            }
+        }
 
         Text(
             text = stringRes(R.string.dictate__dictionary_intro),

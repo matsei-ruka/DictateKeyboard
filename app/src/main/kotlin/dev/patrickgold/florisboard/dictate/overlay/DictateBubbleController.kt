@@ -66,6 +66,10 @@ import dev.patrickgold.florisboard.dictate.DictateFloatingButtonSize
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptModel
 import dev.patrickgold.florisboard.dictate.pill.PillBarState
 import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
+import dev.patrickgold.florisboard.dictate.arianne.ArianneEmblemCanvas
+import dev.patrickgold.florisboard.dictate.arianne.AriannePillTheme
+import dev.patrickgold.florisboard.dictate.arianne.AriannePrefs
+import dev.patrickgold.florisboard.dictate.arianne.PillQuickActionItem
 import dev.patrickgold.florisboard.dictate.data.prompts.PromptsDatabaseHelper
 import dev.patrickgold.florisboard.dictate.data.prompts.snippetBody
 import dev.patrickgold.florisboard.dictate.ui.AudioReactiveCloudOrbView
@@ -141,7 +145,9 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private var rewriteBar: LinearLayout? = null
     private var rewriteParams: WindowManager.LayoutParams? = null
     private var rewriteAdded = false
-    private val rewriteChips = LinkedHashMap<PillRewriteAction, TextView>()
+    private val rewriteChips = LinkedHashMap<String, Pair<PillQuickActionItem, TextView>>()
+    private var currentArianneTheme: AriannePillTheme = AriannePillTheme.DEFAULT
+    private var lastRewriteBarSignature: String = ""
 
     /** Optional pause/resume button shown beside the bubble while recording, after the cancel button. */
     private var pauseView: View? = null
@@ -289,6 +295,20 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         scope.launch {
             // The strip of rewrite buttons follows the controller's own state: it opens after a dictation,
             // holds while a rewrite runs and goes away by itself (see [PillBar]).
+            prefs.dictate.ariannePillTheme.asFlow().collect { themeId ->
+                val next = AriannePillTheme.byId(themeId)
+                if (next != currentArianneTheme) {
+                    currentArianneTheme = next
+                    lastRewriteBarSignature = ""
+                    rebuildSkin()
+                    if (rewriteAdded) {
+                        hideRewriteBar()
+                        manageRewriteBar(added)
+                    }
+                }
+            }
+        }
+        scope.launch {
             combine(DictateController.pillBar, DictateController.state) { bar, state -> bar to state }
                 .collect { (bar, state) ->
                     manageRewriteBar(added)
@@ -889,16 +909,25 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private fun manageRewriteBar(shown: Boolean) {
         val bar = DictateController.pillBar.value
         val state = DictateController.state.value
-        val visible = shown && !dimmed && bar !is PillBarState.Hidden &&
+        val actions = AriannePrefs.activePillActions(context, prefs)
+        val visible = shown && !dimmed && bar !is PillBarState.Hidden && actions.isNotEmpty() &&
             (state is DictateController.UiState.Idle || state is DictateController.UiState.Rewording ||
                 state is DictateController.UiState.Error)
         if (!visible) {
             hideRewriteBar()
             return
         }
-        val v = rewriteBar ?: createRewriteBar().also { rewriteBar = it }
+        val theme = AriannePrefs.currentTheme(prefs)
+        currentArianneTheme = theme
+        val sig = theme.id + "|" + actions.joinToString(",") { it.id + ":" + it.label }
+        if (rewriteBar == null || sig != lastRewriteBarSignature) {
+            hideRewriteBar()
+            rewriteBar = createRewriteBar(theme, actions)
+            lastRewriteBarSignature = sig
+        }
+        val v = rewriteBar ?: return
         val lp = rewriteParams ?: createRewriteParams().also { rewriteParams = it }
-        updateRewriteChips(bar)
+        updateRewriteChips(bar, theme)
         positionRewriteBar()
         if (!rewriteAdded) {
             runCatching {
@@ -918,69 +947,91 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
         rewriteAdded = false
     }
 
-    private fun rewriteLabel(action: PillRewriteAction): String = context.getString(
-        when (action) {
-            PillRewriteAction.FIX_GRAMMAR -> R.string.dictate__pill_fix_grammar
-            PillRewriteAction.IMPROVE_WRITING -> R.string.dictate__pill_improve_writing
-            PillRewriteAction.MAKE_FORMAL -> R.string.dictate__pill_make_formal
-        },
-    )
-
-    /** The tapped chip shows it is working and the others hold still, so a second tap cannot start a request. */
-    private fun updateRewriteChips(bar: PillBarState) {
-        val busy = (bar as? PillBarState.Busy)?.action
-        for ((action, chip) in rewriteChips) {
-            val working = busy == action
-            chip.text = if (working) "\u2026" else rewriteLabel(action)
-            chip.alpha = if (busy == null || working) 1f else 0.4f
-            chip.isEnabled = busy == null
-            chip.background = roundedRect(
-                if (working) color(R.color.dictate_overlay_rewording) else ColorUtils.setAlphaComponent(Color.WHITE, 28),
-                dpf(16f),
-            )
+    private fun chipDrawable(theme: AriannePillTheme, bgColor: Int, borderColor: Int): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = if (theme.isRetroKeycap) dpf(8f) else dpf(16f)
+            setColor(bgColor)
+            if (theme.isRetroKeycap) {
+                setStroke(dp(1), borderColor)
+            }
         }
-        rewriteBar?.getChildAt(rewriteBar!!.childCount - 1)?.alpha = if (busy == null) 1f else 0.3f
+
+    private fun updateRewriteChips(bar: PillBarState, theme: AriannePillTheme) {
+        val busyId = if (bar is PillBarState.Busy) {
+            DictateController.activePillActionId.value ?: bar.action.name
+        } else {
+            null
+        }
+        for ((id, pair) in rewriteChips) {
+            val (item, chip) = pair
+            val working = busyId == id
+            val isFormal = item.builtIn == PillRewriteAction.MAKE_FORMAL
+            val bg = when {
+                working -> theme.accent.toInt()
+                isFormal -> theme.formalChipBg.toInt()
+                else -> theme.chipBg.toInt()
+            }
+            val fg = when {
+                working -> theme.formalChipText.toInt()
+                isFormal -> theme.formalChipText.toInt()
+                else -> theme.chipText.toInt()
+            }
+            chip.text = if (working) "\u2026" else item.label
+            chip.setTextColor(fg)
+            chip.alpha = if (busyId == null || working) 1f else 0.42f
+            chip.isEnabled = busyId == null
+            chip.background = chipDrawable(theme, bg, theme.pillBorder.toInt())
+        }
+        rewriteBar?.getChildAt(rewriteBar!!.childCount - 1)?.alpha = if (busyId == null) 1f else 0.3f
     }
 
-    private fun createRewriteBar(): LinearLayout {
+    private fun createRewriteBar(theme: AriannePillTheme, actions: List<PillQuickActionItem>): LinearLayout {
         val bar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val pad = dp(5)
+            val pad = dp(6)
             setPadding(pad, pad, pad, pad)
-            background = roundedRect(color(R.color.dictate_overlay_menu_surface), dpf(22f))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = if (theme.isRetroKeycap) dpf(12f) else dpf(24f)
+                setColor(theme.pillBg.toInt())
+                setStroke(dp(1), theme.pillBorder.toInt())
+            }
             elevation = dpf(8f)
         }
         rewriteChips.clear()
-        for (action in PillRewriteAction.entries) {
+        for (item in actions) {
+            val isFormal = item.builtIn == PillRewriteAction.MAKE_FORMAL
             val chip = TextView(context).apply {
-                setTextColor(color(R.color.dictate_overlay_icon))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (isFormal) theme.formalChipText.toInt() else theme.chipText.toInt())
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (theme.isRetroKeycap) 11.5f else 12.2f)
+                typeface = if (theme.isRetroKeycap) Typeface.MONOSPACE else Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 maxLines = 1
                 setPadding(dp(11), 0, dp(11), 0)
                 minHeight = dp(34)
-                text = rewriteLabel(action)
-                contentDescription = rewriteLabel(action)
+                elevation = if (theme.isRetroKeycap) dpf(2f) else 0f
+                text = item.label
+                contentDescription = item.label
                 setOnClickListener {
                     if (!isEnabled) return@setOnClickListener
                     vibrateTap()
-                    DictateController.rewriteLastDictation(context, action)
+                    DictateController.rewriteLastDictation(context, item)
                 }
             }
-            rewriteChips[action] = chip
+            rewriteChips[item.id] = item to chip
             bar.addView(
                 chip,
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { rightMargin = dp(4) },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)).apply { rightMargin = dp(5) },
             )
         }
         val close = ImageView(context).apply {
             setImageResource(R.drawable.ic_dictate_overlay_close)
-            setColorFilter(color(R.color.dictate_overlay_icon))
+            setColorFilter(theme.textSecondary.toInt())
             val pad = dp(9)
             setPadding(pad, pad, pad, pad)
-            alpha = 0.8f
+            alpha = 0.85f
             contentDescription = context.getString(R.string.dictate__pill_close)
             setOnClickListener { DictateController.dismissPillBar() }
         }
@@ -1374,14 +1425,8 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     }
 
     private fun createView(): View {
-        val newSkin = when (currentDesign) {
-            DictateFloatingButtonDesign.RING -> RingSkin(context)
-            DictateFloatingButtonDesign.PILL -> PillSkin(context)
-            DictateFloatingButtonDesign.ORB -> OrbSkin(context)
-            DictateFloatingButtonDesign.CLOUD -> CloudSkin(context)
-            DictateFloatingButtonDesign.AURORA -> AuroraSkin(context)
-            DictateFloatingButtonDesign.LATTICE -> LatticeSkin(context)
-        }
+        currentArianneTheme = AriannePrefs.currentTheme(prefs)
+        val newSkin: BubbleSkin = AriannePillSkin(context, currentArianneTheme)
         skin = newSkin
         // Before the first layout pass: a pill built for the right edge has to be mirrored already when it
         // is measured, or its first frame is the unmirrored one. Pushed straight at the skin rather than
@@ -2346,6 +2391,152 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 val left = i * (barW + gap)
                 canvas.drawRoundRect(left, cy - h / 2f, left + barW, cy + h / 2f, radius, radius, paint)
             }
+        }
+    }
+
+    // --- Arianne Signature Pill Skin (11 selectable themes, zero generic microphones) -----------
+
+    private inner class AriannePillSkin(
+        context: Context,
+        private val theme: AriannePillTheme,
+    ) : BubbleSkin {
+        private val pillHeight = sdp(48)
+        private val idleWidth = sdp(56)
+        private val expandedWidth = sdp(132)
+        private val emblemSize = sdp(36)
+
+        private var isExpanded = false
+        private var isRecording = false
+        private var pulseLevel = 0f
+
+        override val shapeWidth: Int get() = if (isExpanded) expandedWidth else idleWidth
+        override val shapeHeight: Int get() = pillHeight
+        override val canvasOverhang: Int get() = expandedWidth - idleWidth
+
+        override fun sideButtonBackground(): GradientDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(theme.pillBg.toInt())
+            setStroke(dp(1), theme.pillBorder.toInt())
+        }
+        override val sideButtonForeground: Int get() = theme.textPrimary.toInt()
+
+        private val emblemView = object : View(context) {
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                ArianneEmblemCanvas.draw(
+                    canvas = canvas,
+                    theme = theme,
+                    width = width.toFloat(),
+                    height = height.toFloat(),
+                    recording = isRecording,
+                    pulse = pulseLevel,
+                )
+            }
+        }
+
+        private val waveView = WaveformView(context, barCount = 5).apply {
+            barColor = theme.accent.toInt()
+            visibility = View.GONE
+        }
+
+        private val statusLabel = TextView(context).apply {
+            setTextColor(theme.textPrimary.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = if (theme.isRetroKeycap) Typeface.MONOSPACE else Typeface.DEFAULT_BOLD
+            maxLines = 1
+            visibility = View.GONE
+        }
+
+        private val pillBox = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(sdp(9), sdp(5), sdp(10), sdp(5))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = if (theme.isRetroKeycap) sdpf(14f) else sdpf(24f)
+                setColor(theme.pillBg.toInt())
+                setStroke(dp(1), theme.pillBorder.toInt())
+            }
+            elevation = sdpf(7f)
+            addView(emblemView, LinearLayout.LayoutParams(emblemSize, emblemSize))
+            addView(
+                waveView,
+                LinearLayout.LayoutParams(sdp(58), sdp(26)).apply { leftMargin = sdp(8) },
+            )
+            addView(
+                statusLabel,
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    leftMargin = sdp(6)
+                },
+            )
+        }
+
+        override val root: FrameLayout = FrameLayout(context).apply {
+            val totalW = expandedWidth + canvasOverhang
+            addView(
+                pillBox,
+                FrameLayout.LayoutParams(idleWidth, pillHeight, Gravity.CENTER),
+            )
+            layoutParams = android.view.ViewGroup.LayoutParams(totalW, pillHeight)
+        }
+
+        private fun updatePillSize(expanded: Boolean) {
+            isExpanded = expanded
+            val lp = pillBox.layoutParams as FrameLayout.LayoutParams
+            lp.width = if (expanded) expandedWidth else idleWidth
+            pillBox.layoutParams = lp
+            pillBox.requestLayout()
+        }
+
+        override fun applyState(state: DictateController.UiState) {
+            when (state) {
+                is DictateController.UiState.Recording -> {
+                    isRecording = true
+                    waveView.visibility = View.VISIBLE
+                    statusLabel.visibility = View.GONE
+                    updatePillSize(expanded = true)
+                    emblemView.invalidate()
+                }
+                is DictateController.UiState.Transcribing,
+                is DictateController.UiState.Rewording -> {
+                    isRecording = false
+                    pulseLevel = 0f
+                    waveView.visibility = View.GONE
+                    statusLabel.text = "\u2026"
+                    statusLabel.visibility = View.VISIBLE
+                    updatePillSize(expanded = true)
+                    emblemView.invalidate()
+                }
+                else -> {
+                    isRecording = false
+                    pulseLevel = 0f
+                    waveView.visibility = View.GONE
+                    statusLabel.visibility = View.GONE
+                    updatePillSize(expanded = false)
+                    emblemView.invalidate()
+                }
+            }
+        }
+
+        override fun showFlash(kind: FlashKind) {
+            isRecording = false
+            pulseLevel = 0f
+            waveView.visibility = View.GONE
+            statusLabel.text = if (kind == FlashKind.SUCCESS) "\u2713" else "!"
+            statusLabel.setTextColor(if (kind == FlashKind.SUCCESS) theme.accent.toInt() else 0xFFD61F2C.toInt())
+            statusLabel.visibility = View.VISIBLE
+            updatePillSize(expanded = true)
+            emblemView.invalidate()
+        }
+
+        override fun onRecordingTick(level: Float, elapsedMs: Long) {
+            pulseLevel = level.coerceIn(0f, 1f)
+            waveView.push(pulseLevel)
+            emblemView.invalidate()
+        }
+
+        override fun destroy() {
+            isRecording = false
         }
     }
 

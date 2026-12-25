@@ -65,6 +65,12 @@ import dev.patrickgold.florisboard.app.settings.clipboard.ClipboardScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateLanguagesScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateDictionaryScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateUpdatesScreen
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneAppToneScreen
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneHistoryScreen
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneOnboardingScreen
+import dev.patrickgold.florisboard.app.settings.dictate.AriannePillActionsScreen
+import dev.patrickgold.florisboard.app.settings.dictate.AriannePillThemesScreen
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneSnippetsScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateMappingsScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateCloudScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateAddProviderScreen
@@ -167,6 +173,30 @@ object Routes {
         @Serializable
         @Deeplink("settings/dictate/updates")
         object DictateUpdates
+
+        @Serializable
+        @Deeplink("settings/arianne/pill-themes")
+        object AriannePillThemes
+
+        @Serializable
+        @Deeplink("settings/arianne/history")
+        object ArianneHistory
+
+        @Serializable
+        @Deeplink("settings/arianne/app-tone")
+        object ArianneAppTone
+
+        @Serializable
+        @Deeplink("settings/arianne/pill-actions")
+        object AriannePillActions
+
+        @Serializable
+        @Deeplink("settings/arianne/snippets")
+        object ArianneSnippets
+
+        @Serializable
+        @Deeplink("settings/arianne/onboarding")
+        object ArianneOnboarding
 
         @Serializable
         @Deeplink("settings/dictate/cloud")
@@ -427,6 +457,12 @@ object Routes {
             composableWithDeepLink(Settings.DictateMappings::class) { DictateMappingsScreen() }
             composableWithDeepLink(Settings.DictateDictionary::class) { DictateDictionaryScreen() }
             composableWithDeepLink(Settings.DictateUpdates::class) { DictateUpdatesScreen() }
+            composableWithDeepLink(Settings.AriannePillThemes::class) { AriannePillThemesScreen() }
+            composableWithDeepLink(Settings.ArianneHistory::class) { ArianneHistoryScreen() }
+            composableWithDeepLink(Settings.ArianneAppTone::class) { ArianneAppToneScreen() }
+            composableWithDeepLink(Settings.AriannePillActions::class) { AriannePillActionsScreen() }
+            composableWithDeepLink(Settings.ArianneSnippets::class) { ArianneSnippetsScreen() }
+            composableWithDeepLink(Settings.ArianneOnboarding::class) { ArianneOnboardingScreen() }
             composableWithDeepLink(Settings.DictateCloud::class) { DictateCloudScreen() }
             composableWithDeepLink(Settings.DictateProxy::class) { DictateProxyScreen() }
             composableWithDeepLink(Settings.DictateWear::class) { DictateWearScreen() }

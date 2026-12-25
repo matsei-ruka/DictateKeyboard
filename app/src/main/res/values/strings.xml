@@ -1,5 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate Voice</string>
+    <string name="app_name">Arianne</string>
 
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">Pause</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">Wait</string>
@@ -1947,7 +1947,7 @@
     <!-- Strings for the Dictate AI voice features (panel, settings, onboarding). -->
 
     <!-- Dictate floating button / accessibility service (issue #88) -->
-    <string name="dictate__accessibility_service_label" comment="Name of the Dictate accessibility service, shown in the system accessibility settings list">Dictate Voice Pill</string>
+    <string name="dictate__accessibility_service_label" comment="Name of the Dictate accessibility service, shown in the system accessibility settings list">Arianne Pill</string>
     <string name="dictate__accessibility_service_summary" comment="Short one-line summary of the accessibility service in the system settings">Show a floating button to dictate into any text field.</string>
     <string name="dictate__accessibility_service_description" comment="Full disclosure shown in the system accessibility settings explaining what the service does and why">Dictate uses this service to power the floating dictation button. When enabled, it detects when a text field is focused in any app — so the button can appear — and inserts your transcribed speech into that field. Dictate only reads the focused field to place your text at the cursor; it does not collect, store or share other screen content.</string>
     <string name="dictate__overlay_notification_channel" comment="Name of the notification channel for the floating-button recording notification">Floating dictation button</string>
@@ -2084,7 +2084,7 @@
     <string name="dictate__voice_input_transcribing" comment="Status in the system voice-input popup while transcribing (issue #67)">Transcribing…</string>
     <string name="dictate__voice_input_stop" comment="Button in the system voice-input popup to stop recording and transcribe now (issue #67)">Done</string>
     <string name="dictate__voice_input_hint" comment="Subtle hint under the orb in the voice-input UI (issue #67)">Tap to send</string>
-    <string name="dictate__voice_ime_label" comment="Name of the Dictate voice input method shown in system keyboard settings (issue #67)">Dictate Voice (system voice input)</string>
+    <string name="dictate__voice_ime_label" comment="Name of the Dictate voice input method shown in system keyboard settings (issue #67)">Arianne (system voice input)</string>
     <string name="dictate__error_no_api_key" comment="Error when no API key is configured">No API key set – configure it in the Dictate settings.</string>
     <string name="dictate__error_no_rewording_model" comment="Error when a rewording is asked for but the rewording provider has no model chosen and no default of its own. %1$s is the provider's name, e.g. Mistral AI or Ollama.">Choose a rewording model for %1$s</string>
     <string name="dictate__error_transcription_failed" comment="Generic transcription failure">Transcription failed.</string>
@@ -2895,7 +2895,7 @@
     <string name="dictate__pill_make_formal">Make formal</string>
     <string name="dictate__pill_close">Close</string>
     <string name="dictate__pill_rewriting">Rewriting…</string>
-    <string name="dictate__pill_rewrite_needs_setup">Rewording is not set up yet. Open Dictate Voice settings and add an API key for Rewording.</string>
+    <string name="dictate__pill_rewrite_needs_setup">Rewording is not set up yet. Open Arianne settings and add an API key for Rewording.</string>
     <string name="dictate__voice_panel_record">Tap to dictate</string>
     <string name="dictate__voice_panel_stop">Tap to stop</string>
     <string name="dictate__voice_panel_switch_keyboard">Switch keyboard</string>
@@ -2914,7 +2914,7 @@
     <string name="dictate__autocorrect_title">Auto-correct after transcription</string>
     <string name="dictate__autocorrect_summary">A quick cleanup of every dictation (typos, punctuation, your custom dictionary) before it is inserted. Needs a Rewording provider; without one the text is inserted as heard.</string>
     <string name="dictate__updates_title">App updates</string>
-    <string name="dictate__updates_group">Dictate Voice</string>
+    <string name="dictate__updates_group">Arianne</string>
     <string name="dictate__updates_installed">Installed: {version} ({code})</string>
     <string name="dictate__updates_auto">Check for updates automatically</string>
     <string name="dictate__updates_auto_summary">At most every 12 hours, when the app, the keyboard or the pill starts.</string>
@@ -2927,15 +2927,64 @@
     <string name="dictate__updates_log">Last update log</string>
     <string name="dictate__updates_checking">Checking…</string>
     <string name="dictate__updates_downloading">Downloading…</string>
-    <string name="dictate__updates_permission">Allow Dictate Voice to install unknown apps, then tap Update again.</string>
+    <string name="dictate__updates_permission">Allow Arianne to install unknown apps, then tap Update again.</string>
     <string name="dictate__updates_checksum">The download did not match its checksum.</string>
-    <string name="dictate__updates_signature">That file is not a Dictate Voice build.</string>
+    <string name="dictate__updates_signature">That file is not an Arianne build.</string>
     <string name="dictate__updates_failed">Could not check for an update.</string>
-    <string name="dictate__updates_up_to_date">Dictate Voice is up to date.</string>
+    <string name="dictate__updates_up_to_date">Arianne is up to date.</string>
     <string name="update_channel">Updates</string>
-    <string name="update_notification_title">Dictate Voice %1$s</string>
+    <string name="update_notification_title">Arianne %1$s</string>
     <string name="update_notification_body">An update is ready.</string>
     <string name="update_action">Update</string>
     <string name="update_later">Later</string>
     <string name="update_skip">Skip this version</string>
+
+    <!-- Arianne features -->
+    <string name="arianne__pill_themes_title">Pill themes</string>
+    <string name="arianne__pill_themes_summary">11 signature designs — Valentino Crimson, Munari &amp; Olivetti \'72</string>
+    <string name="arianne__history_title">Dictation history</string>
+    <string name="arianne__history_summary">Last 30 dictations with one-tap copy, rewrite &amp; + Dictionary</string>
+    <string name="arianne__history_empty">No dictations saved yet. Speak through Arianne and your last 30 dictations will appear here.</string>
+    <string name="arianne__history_clear">Clear history</string>
+    <string name="arianne__history_copied">Copied to clipboard</string>
+    <string name="arianne__history_add_dict">+ Dictionary</string>
+    <string name="arianne__history_add_dict_title">Add to custom dictionary</string>
+    <string name="arianne__history_added_dict">Added to custom dictionary</string>
+    <string name="arianne__app_tone_title">App-aware tone</string>
+    <string name="arianne__app_tone_summary">Automatically match tone per app (Formal in email/work, Casual in chat)</string>
+    <string name="arianne__app_tone_enable">Enable app-aware tone</string>
+    <string name="arianne__app_tone_add">Add app rule</string>
+    <string name="arianne__app_tone_pkg_hint">Package name (e.g. com.google.android.gm)</string>
+    <string name="arianne__pill_actions_title">Pill actions</string>
+    <string name="arianne__pill_actions_summary">Choose which quick rewrite buttons appear on the floating pill</string>
+    <string name="arianne__pill_actions_builtin">Built-in actions</string>
+    <string name="arianne__pill_actions_custom">Custom actions (up to 2)</string>
+    <string name="arianne__pill_actions_presets">Quick-add presets</string>
+    <string name="arianne__pill_actions_label_hint">Button label (e.g. Translate EN)</string>
+    <string name="arianne__pill_actions_prompt_hint">Instruction prompt for the model</string>
+    <string name="arianne__snippets_title">Voice snippets</string>
+    <string name="arianne__snippets_summary">Expand spoken triggers into links, signatures or phrases</string>
+    <string name="arianne__snippets_trigger_hint">Spoken trigger (e.g. il mio sito)</string>
+    <string name="arianne__snippets_expansion_hint">Expanded text (e.g. https://www.matseiruka.com/)</string>
+    <string name="arianne__snippets_empty">No voice snippets yet.</string>
+    <string name="arianne__dict_export">Export</string>
+    <string name="arianne__dict_import">Import</string>
+    <string name="arianne__dict_exported">Custom dictionary exported</string>
+    <string name="arianne__dict_imported">Imported {words} words and {rules} replacements</string>
+    <string name="arianne__onboarding_title">Setup guide</string>
+    <string name="arianne__onboarding_summary">Re-open the 3-step Arianne welcome guide</string>
+    <string name="arianne__onboarding_welcome">Welcome to Arianne</string>
+    <string name="arianne__onboarding_tagline">Your Italian voice secretary. Floating pill, instant polish, zero clutter.</string>
+    <string name="arianne__onboarding_skip">Skip</string>
+    <string name="arianne__onboarding_next">Next</string>
+    <string name="arianne__onboarding_finish">Start using Arianne</string>
+    <string name="arianne__onboarding_step1_title">1. Enable Floating Pill</string>
+    <string name="arianne__onboarding_step1_body">Grant Arianne accessibility / overlay permission so her Valentino Crimson pill floats beside any text field.</string>
+    <string name="arianne__onboarding_step1_btn">Open Floating Pill settings</string>
+    <string name="arianne__onboarding_step2_title">2. Voice IME or Hardware PTT</string>
+    <string name="arianne__onboarding_step2_body">Optionally enable Arianne as a voice input method, or use her pill and Func1 push-to-talk key directly.</string>
+    <string name="arianne__onboarding_step2_btn">Open keyboard settings</string>
+    <string name="arianne__onboarding_step3_title">3. Add API Key</string>
+    <string name="arianne__onboarding_step3_body">Connect your transcription and rewording provider key (BYOK) so Arianne can transcribe, auto-correct, and rewrite.</string>
+    <string name="arianne__onboarding_step3_btn">Open Providers</string>
 </resources>

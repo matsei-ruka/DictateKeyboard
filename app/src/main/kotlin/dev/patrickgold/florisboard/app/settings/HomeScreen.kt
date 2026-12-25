@@ -36,6 +36,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
@@ -281,11 +287,53 @@ fun HomeScreen() = FlorisScreen {
             title = stringRes(R.string.dictate__autocorrect_title),
             summary = stringRes(R.string.dictate__autocorrect_summary),
         )
+        val onboardingDone by prefs.dictate.arianneOnboardingDone.collectAsState()
+        androidx.compose.runtime.LaunchedEffect(onboardingDone) {
+            if (!onboardingDone) {
+                navController.navigate(Routes.Settings.ArianneOnboarding)
+            }
+        }
+        Preference(
+            icon = Icons.Default.Palette,
+            title = stringRes(R.string.arianne__pill_themes_title),
+            summary = stringRes(R.string.arianne__pill_themes_summary),
+            onClick = { navController.navigate(Routes.Settings.AriannePillThemes) },
+        )
+        Preference(
+            icon = Icons.Default.History,
+            title = stringRes(R.string.arianne__history_title),
+            summary = stringRes(R.string.arianne__history_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneHistory) },
+        )
+        Preference(
+            icon = Icons.Default.Tune,
+            title = stringRes(R.string.arianne__app_tone_title),
+            summary = stringRes(R.string.arianne__app_tone_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneAppTone) },
+        )
+        Preference(
+            icon = Icons.Default.Bolt,
+            title = stringRes(R.string.arianne__pill_actions_title),
+            summary = stringRes(R.string.arianne__pill_actions_summary),
+            onClick = { navController.navigate(Routes.Settings.AriannePillActions) },
+        )
+        Preference(
+            icon = Icons.Default.RecordVoiceOver,
+            title = stringRes(R.string.arianne__snippets_title),
+            summary = stringRes(R.string.arianne__snippets_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneSnippets) },
+        )
         Preference(
             icon = Icons.Default.Spellcheck,
             title = stringRes(R.string.dictate__dictionary_title),
             summary = stringRes(R.string.dictate__dictionary_summary),
             onClick = { navController.navigate(Routes.Settings.DictateDictionary) },
+        )
+        Preference(
+            icon = Icons.Default.AutoAwesome,
+            title = stringRes(R.string.arianne__onboarding_title),
+            summary = stringRes(R.string.arianne__onboarding_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneOnboarding) },
         )
         Preference(
             icon = Icons.Default.SystemUpdate,

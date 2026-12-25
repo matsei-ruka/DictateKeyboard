@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
-    <string name="app_name">Dictate Voice</string>
+    <string name="app_name">Arianne</string>
     <string name="key__phone_pause" comment="Label for the Pause key in the telephone keyboard layout">Pausa</string>
     <string name="key__phone_wait" comment="Label for the Wait key in the telephone keyboard layout">Attendi</string>
     <string name="key_popup__threedots_alt" comment="Content description for the three-dots icon in a key popup">Icona a tre puntini. Se visibile, indica che è possibile utilizzare più lettere se premuto a lungo.</string>
@@ -2453,7 +2453,7 @@
     <string name="dictate__pill_make_formal">Rendi formale</string>
     <string name="dictate__pill_close">Chiudi</string>
     <string name="dictate__pill_rewriting">Riscrittura…</string>
-    <string name="dictate__pill_rewrite_needs_setup">Rewording non configurato. Apri le impostazioni di Dictate Voice e aggiungi una chiave API per il Rewording.</string>
+    <string name="dictate__pill_rewrite_needs_setup">Rewording non configurato. Apri le impostazioni di Arianne e aggiungi una chiave API per il Rewording.</string>
     <string name="dictate__voice_panel_record">Tocca per dettare</string>
     <string name="dictate__voice_panel_stop">Tocca per fermare</string>
     <string name="dictate__voice_panel_switch_keyboard">Cambia tastiera</string>
@@ -2484,15 +2484,64 @@
     <string name="dictate__updates_log">Ultimo log aggiornamenti</string>
     <string name="dictate__updates_checking">Controllo…</string>
     <string name="dictate__updates_downloading">Download…</string>
-    <string name="dictate__updates_permission">Consenti a Dictate Voice di installare app sconosciute, poi tocca di nuovo Aggiorna.</string>
+    <string name="dictate__updates_permission">Consenti a Arianne di installare app sconosciute, poi tocca di nuovo Aggiorna.</string>
     <string name="dictate__updates_checksum">Il download non corrisponde al checksum.</string>
-    <string name="dictate__updates_signature">Quel file non è una build di Dictate Voice.</string>
+    <string name="dictate__updates_signature">Quel file non è una build di Arianne.</string>
     <string name="dictate__updates_failed">Impossibile controllare gli aggiornamenti.</string>
-    <string name="dictate__updates_up_to_date">Dictate Voice è aggiornata.</string>
+    <string name="dictate__updates_up_to_date">Arianne è aggiornata.</string>
     <string name="update_channel">Aggiornamenti</string>
-    <string name="update_notification_title">Dictate Voice %1$s</string>
+    <string name="update_notification_title">Arianne %1$s</string>
     <string name="update_notification_body">Un aggiornamento è pronto.</string>
     <string name="update_action">Aggiorna</string>
     <string name="update_later">Più tardi</string>
     <string name="update_skip">Salta questa versione</string>
+
+    <!-- Arianne features -->
+    <string name="arianne__pill_themes_title">Temi del pill</string>
+    <string name="arianne__pill_themes_summary">11 stili firmati — Valentino Crimson, Munari e Olivetti \'72</string>
+    <string name="arianne__history_title">Cronologia dettature</string>
+    <string name="arianne__history_summary">Ultime 30 dettature con copia, riscrittura e + Dizionario in un tocco</string>
+    <string name="arianne__history_empty">Nessuna dettatura salvata. Detta con Arianne e le ultime 30 appariranno qui.</string>
+    <string name="arianne__history_clear">Svuota cronologia</string>
+    <string name="arianne__history_copied">Copiato negli appunti</string>
+    <string name="arianne__history_add_dict">+ Dizionario</string>
+    <string name="arianne__history_add_dict_title">Aggiungi al dizionario custom</string>
+    <string name="arianne__history_added_dict">Aggiunto al dizionario custom</string>
+    <string name="arianne__app_tone_title">Tono automatico per app</string>
+    <string name="arianne__app_tone_summary">Adatta il tono in base all\'app (Formale in email/lavoro, Informale in chat)</string>
+    <string name="arianne__app_tone_enable">Attiva tono automatico per app</string>
+    <string name="arianne__app_tone_add">Aggiungi regola app</string>
+    <string name="arianne__app_tone_pkg_hint">Nome package (es. com.google.android.gm)</string>
+    <string name="arianne__pill_actions_title">Azioni del pill</string>
+    <string name="arianne__pill_actions_summary">Scegli quali pulsanti rapidi compaiono sul pill dopo la dettatura</string>
+    <string name="arianne__pill_actions_builtin">Azioni predefinite</string>
+    <string name="arianne__pill_actions_custom">Azioni personalizzate (max 2)</string>
+    <string name="arianne__pill_actions_presets">Modelli rapidi</string>
+    <string name="arianne__pill_actions_label_hint">Etichetta pulsante (es. Traduci EN)</string>
+    <string name="arianne__pill_actions_prompt_hint">Istruzione per il modello</string>
+    <string name="arianne__snippets_title">Snippet vocali</string>
+    <string name="arianne__snippets_summary">Espande frasi brevi in link, firme o testi salvati</string>
+    <string name="arianne__snippets_trigger_hint">Frase trigger (es. il mio sito)</string>
+    <string name="arianne__snippets_expansion_hint">Testo espanso (es. https://www.matseiruka.com/)</string>
+    <string name="arianne__snippets_empty">Nessuno snippet vocale salvato.</string>
+    <string name="arianne__dict_export">Esporta</string>
+    <string name="arianne__dict_import">Importa</string>
+    <string name="arianne__dict_exported">Dizionario personalizzato esportato</string>
+    <string name="arianne__dict_imported">Importate {words} parole e {rules} sostituzioni</string>
+    <string name="arianne__onboarding_title">Guida rapida</string>
+    <string name="arianne__onboarding_summary">Riapri la guida di benvenuto in 3 step di Arianne</string>
+    <string name="arianne__onboarding_welcome">Benvenuto in Arianne</string>
+    <string name="arianne__onboarding_tagline">La tua segretaria vocale italiana. Pill flottante, rifinitura istantanea, zero distrazioni.</string>
+    <string name="arianne__onboarding_skip">Salta</string>
+    <string name="arianne__onboarding_next">Avanti</string>
+    <string name="arianne__onboarding_finish">Inizia a usare Arianne</string>
+    <string name="arianne__onboarding_step1_title">1. Attiva il Pill Flottante</string>
+    <string name="arianne__onboarding_step1_body">Concedi ad Arianne il permesso di accessibilità / overlay per avere il pill Valentino Crimson accanto a ogni campo di testo.</string>
+    <string name="arianne__onboarding_step1_btn">Apri impostazioni Pill</string>
+    <string name="arianne__onboarding_step2_title">2. Tastiera Vocale o tasto PTT</string>
+    <string name="arianne__onboarding_step2_body">Attiva Arianne come tastiera vocale di sistema, oppure usa direttamente il pill e il tasto fisico Func1.</string>
+    <string name="arianne__onboarding_step2_btn">Apri impostazioni tastiera</string>
+    <string name="arianne__onboarding_step3_title">3. Configura la chiave API</string>
+    <string name="arianne__onboarding_step3_body">Inserisci la tua chiave API per trascrizione e riscrittura (BYOK) così Arianne trascrive, corregge e riscrive al volo.</string>
+    <string name="arianne__onboarding_step3_btn">Apri Provider</string>
 </resources>

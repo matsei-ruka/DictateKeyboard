@@ -48,6 +48,8 @@ import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.dictate.DictateController
 import dev.patrickgold.florisboard.dictate.pill.PillBar
 import dev.patrickgold.florisboard.dictate.pill.PillBarState
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.dictate.arianne.AriannePrefs
 import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
 
 /**
@@ -59,6 +61,7 @@ import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
 fun VoiceOnlyPanel() {
     val context = LocalContext.current
     val state by DictateController.state.collectAsState()
+    val prefs by FlorisPreferenceStore
     val bar by DictateController.pillBar.collectAsState()
 
     val busy = state is DictateController.UiState.Transcribing || state is DictateController.UiState.Rewording
@@ -81,27 +84,26 @@ fun VoiceOnlyPanel() {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val working = (bar as? PillBarState.Busy)?.action
-                for (action in PillRewriteAction.entries) {
-                    val label = when (action) {
-                        PillRewriteAction.FIX_GRAMMAR -> stringResource(R.string.dictate__pill_fix_grammar)
-                        PillRewriteAction.IMPROVE_WRITING -> stringResource(R.string.dictate__pill_improve_writing)
-                        PillRewriteAction.MAKE_FORMAL -> stringResource(R.string.dictate__pill_make_formal)
-                    }
+                val activeId by DictateController.activePillActionId.collectAsState()
+                val busyId = (bar as? PillBarState.Busy)?.let { activeId ?: it.action.name }
+                val actions = AriannePrefs.activePillActions(context, prefs)
+                for (item in actions) {
+                    val label = item.label
+                    val isThisWorking = busyId == item.id
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(38.dp)
-                            .alpha(if (working == null || working == action) 1f else 0.4f)
+                            .alpha(if (busyId == null || isThisWorking) 1f else 0.4f)
                             .clip(RoundedCornerShape(19.dp))
-                            .background(if (working == action) rewordingPurple else Color(0x33FFFFFF))
+                            .background(if (isThisWorking) rewordingPurple else Color(0x33FFFFFF))
                             .clickable(enabled = PillBar.accepts(bar)) {
-                                DictateController.rewriteLastDictation(context, action)
+                                DictateController.rewriteLastDictation(context, item)
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (working == action) "\u2026" else label,
+                            text = if (isThisWorking) "\u2026" else label,
                             color = Color.White,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,

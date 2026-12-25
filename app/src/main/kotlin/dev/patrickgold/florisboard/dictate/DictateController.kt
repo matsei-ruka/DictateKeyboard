@@ -46,6 +46,15 @@ import dev.patrickgold.florisboard.dictate.pill.PillDelivered
 import dev.patrickgold.florisboard.dictate.pill.PillDelivery
 import dev.patrickgold.florisboard.dictate.pill.PillRewrite
 import dev.patrickgold.florisboard.dictate.pill.PillRewriteAction
+import dev.patrickgold.florisboard.dictate.arianne.ArianneHistoryItem
+import dev.patrickgold.florisboard.dictate.arianne.ArianneHistoryLogic
+import dev.patrickgold.florisboard.dictate.arianne.AriannePrefs
+import dev.patrickgold.florisboard.dictate.arianne.AppToneRules
+import dev.patrickgold.florisboard.dictate.arianne.PillQuickActionItem
+import dev.patrickgold.florisboard.dictate.arianne.PillQuickActions
+import dev.patrickgold.florisboard.dictate.arianne.VoiceSnippets
+import dev.patrickgold.florisboard.editorInstance
+import java.util.UUID
 import dev.patrickgold.florisboard.dictate.audio.AudioConvert
 import dev.patrickgold.florisboard.dictate.audio.AudioDecode
 import dev.patrickgold.florisboard.dictate.audio.AudioLevelSmoother
@@ -4366,9 +4375,20 @@ object DictateController {
     val pillBar: StateFlow<PillBarState> = _pillBar.asStateFlow()
 
     /** The last dictation as delivered, and the target it went to, so a rewrite can find it again. */
+    private val _activePillActionId = MutableStateFlow<String?>(null)
+    val activePillActionId: StateFlow<String?> = _activePillActionId.asStateFlow()
+
     private var pillDelivered: PillDelivered? = null
     private var pillTarget: OutputTarget = OutputTarget.OVERLAY
     private var pillCollapseJob: Job? = null
+    private var lastRawTranscriptForHistory: String? = null
+    private var lastHistoryItemId: String? = null
+
+    private fun resolveForegroundPackage(context: Context): String? {
+        val fromA11y = DictateAccessibilityService.foregroundPackage.value?.takeIf { it.isNotBlank() }
+        if (fromA11y != null) return fromA11y
+        return runCatching { context.editorInstance().value.activeInfo.packageName?.takeIf { it.isNotBlank() } }.getOrNull()
+    }
 
     private suspend fun trackPillDelivery(context: Context, text: String, lead: String, trail: String, onClipboard: Boolean) {
         if (text.isBlank() || outputTarget == OutputTarget.RECOGNITION_SERVICE || isSensitiveDictationField(context)) {
@@ -4380,6 +4400,20 @@ object DictateController {
             delivery = if (onClipboard) PillDelivery.CLIPBOARD else PillDelivery.FIELD,
         )
         pillTarget = outputTarget
+        val entryId = UUID.randomUUID().toString()
+        lastHistoryItemId = entryId
+        val raw = lastRawTranscriptForHistory?.takeIf { it.isNotBlank() } ?: text
+        lastRawTranscriptForHistory = null
+        AriannePrefs.appendHistory(
+            prefs,
+            ArianneHistoryItem(
+                id = entryId,
+                timestampMs = System.currentTimeMillis(),
+                packageName = resolveForegroundPackage(context),
+                rawTranscript = raw,
+                finalText = text,
+            ),
+        )
         openPillBar()
     }
 
@@ -4433,8 +4467,21 @@ object DictateController {
      */
     fun rewriteLastDictation(context: Context, action: PillRewriteAction) {
         val appContext = context.applicationContext
+        val label = when (action) {
+            PillRewriteAction.FIX_GRAMMAR -> appContext.getString(R.string.dictate__pill_fix_grammar)
+            PillRewriteAction.IMPROVE_WRITING -> appContext.getString(R.string.dictate__pill_improve_writing)
+            PillRewriteAction.MAKE_FORMAL -> appContext.getString(R.string.dictate__pill_make_formal)
+        }
+        rewriteLastDictation(
+            context = context,
+            item = PillQuickActionItem(id = action.name, label = label, builtIn = action),
+        )
+    }
+
+    fun rewriteLastDictation(context: Context, item: PillQuickActionItem) {
+        val appContext = context.applicationContext
         val delivered = pillDelivered ?: return
-        if (!PillBar.accepts(_pillBar.value)) return // busy or gone: no second request
+        if (!PillBar.accepts(_pillBar.value)) return
         if (_state.value !is UiState.Idle && _state.value !is UiState.Error) return
         currentRewordingBlocker()?.let { blocker ->
             val message = when (blocker) {
@@ -4445,19 +4492,15 @@ object DictateController {
             return
         }
         warmUpRewordingServer()
-        _pillBar.value = PillBar.onTap(_pillBar.value, action)
+        _activePillActionId.value = item.id
+        _pillBar.value = PillBar.onTap(_pillBar.value, item.builtIn ?: PillRewriteAction.IMPROVE_WRITING)
         pillCollapseJob?.cancel()
-        val label = when (action) {
-            PillRewriteAction.FIX_GRAMMAR -> appContext.getString(R.string.dictate__pill_fix_grammar)
-            PillRewriteAction.IMPROVE_WRITING -> appContext.getString(R.string.dictate__pill_improve_writing)
-            PillRewriteAction.MAKE_FORMAL -> appContext.getString(R.string.dictate__pill_make_formal)
-        }
-        _state.value = UiState.Rewording(label)
+        _state.value = UiState.Rewording(item.label)
         rewordJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                // The custom dictionary rides in the instruction, and is enforced again on the answer.
                 val terms = customWordList(prefs)
-                val raw = requestReword(PillRewrite.instructionFor(action, terms), delivered.text)
+                val instruction = PillQuickActions.instructionFor(item, terms)
+                val raw = requestReword(instruction, delivered.text)
                 val rewritten = PillRewrite.clean(raw, delivered.text)?.let {
                     CustomDictionary.normalizeCasing(prefs.dictate.customMappings.get().apply(it), terms)
                 }
@@ -4470,6 +4513,10 @@ object DictateController {
                 }
                 pillDelivered = deliverRewrite(appContext, delivered, rewritten)
                 lastRewrittenText(appContext, rewritten)
+                lastHistoryItemId?.let { id ->
+                    val updated = ArianneHistoryLogic.updateFinalText(AriannePrefs.loadHistory(prefs), id, rewritten)
+                    AriannePrefs.saveHistory(prefs, updated)
+                }
                 _state.value = UiState.Idle
             } catch (e: CancellationException) {
                 throw e
@@ -4483,8 +4530,35 @@ object DictateController {
                 )
             } finally {
                 rewordJob = null
+                _activePillActionId.value = null
                 pillRewriteEnded()
             }
+        }
+    }
+
+    suspend fun rewriteHistoryItem(
+        context: Context,
+        entry: ArianneHistoryItem,
+        action: PillRewriteAction,
+    ): Result<String> {
+        val appContext = context.applicationContext
+        currentRewordingBlocker()?.let { blocker ->
+            val message = when (blocker) {
+                RewordingBlocker.NO_KEY -> appContext.getString(R.string.dictate__pill_rewrite_needs_setup)
+                RewordingBlocker.NO_MODEL -> rewordingBlockedMessage(appContext, blocker)
+            }
+            return Result.failure(IllegalStateException(message))
+        }
+        return runCatching {
+            val terms = customWordList(prefs)
+            val raw = requestReword(PillRewrite.instructionFor(action, terms), entry.finalText)
+            val rewritten = PillRewrite.clean(raw, entry.finalText)?.let {
+                CustomDictionary.normalizeCasing(prefs.dictate.customMappings.get().apply(it), terms)
+            } ?: throw IllegalStateException(appContext.getString(R.string.dictate__error_rewording_failed))
+            val updated = ArianneHistoryLogic.updateFinalText(AriannePrefs.loadHistory(prefs), entry.id, rewritten)
+            AriannePrefs.saveHistory(prefs, updated)
+            deliverToClipboard(appContext, rewritten)
+            rewritten
         }
     }
 
@@ -5200,10 +5274,17 @@ object DictateController {
             return transcript
         }
         val terms = customWordList(prefs)
+        val pkg = resolveForegroundPackage(context)
+        val tone = AppToneRules.resolveTone(
+            packageName = pkg,
+            enabled = prefs.dictate.arianneAppToneEnabled.get(),
+            userRules = AriannePrefs.loadAppToneRules(prefs),
+        )
+        val toneHint = AppToneRules.promptHint(tone)
         _state.value = UiState.Rewording(context.getString(R.string.dictate__status_autocorrect))
         return try {
             val answer = kotlinx.coroutines.withTimeoutOrNull(AutoCorrect.TIMEOUT_MS) {
-                requestReword(AutoCorrect.instruction(terms), transcript)
+                requestReword(AutoCorrect.instruction(terms, toneHint), transcript)
             }
             answer?.let { AutoCorrect.accept(it, transcript) } ?: transcript
         } catch (c: CancellationException) {
@@ -5213,15 +5294,11 @@ object DictateController {
         }
     }
 
-    /**
-     * Runs the post-transcription rewording chain on [rawTranscript]: optional auto-formatting, then the
-     * user's auto-apply prompts in order. Each step is best-effort – a failing step keeps the text so
-     * far so the user never loses their dictation. Returns the text to commit.
-     */
     private suspend fun postProcessTranscript(context: Context, rawTranscript: String): String {
-        // Dictate Voice: the automatic correction comes first, on its own switch, whatever the rewording
-        // switch says — it is a pass of its own, with its own fallback to the transcript as heard.
-        val transcript = autoCorrectTranscript(context, rawTranscript)
+        lastRawTranscriptForHistory = rawTranscript
+        val snippets = AriannePrefs.loadVoiceSnippets(prefs)
+        val withSnippets = VoiceSnippets.apply(rawTranscript, snippets)
+        val transcript = VoiceSnippets.apply(autoCorrectTranscript(context, withSnippets), snippets)
         if (!prefs.dictate.rewordingEnabled.get() || transcript.isBlank()) return transcript
         // Punctuation-only transcripts ("...") are not blank but hold nothing to reword, and a model
         // asked to format them answers the *request* instead of the text. See [hasNoWords].
