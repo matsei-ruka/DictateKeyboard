@@ -57,12 +57,12 @@ import org.florisboard.lib.compose.stringRes
 
 /** Title resources shown as quick "Popular" shortcuts when the search box is still empty. */
 internal val POPULAR_TITLES = listOf(
-    R.string.dictate__rewording_title,
+    R.string.arianne__pill_themes_title,
+    R.string.dictate__floating_button_enable_title,
     R.string.dictate__providers_title,
-    R.string.dictate__realtime_title,
-    R.string.settings__theme__title,
-    R.string.settings__typing__title,
-    R.string.pref__glide__enabled__label,
+    R.string.dictate__rewording_title,
+    R.string.dictate__dictionary_title,
+    R.string.arianne__history_title,
 )
 
 /**

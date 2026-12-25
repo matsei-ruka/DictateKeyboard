@@ -100,7 +100,7 @@ import org.florisboard.lib.compose.stringRes
 @Composable
 fun DictateFloatingButtonScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__floating_button_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -218,44 +218,7 @@ fun DictateFloatingButtonScreen() = FlorisScreen {
                 onClick = { navController.navigate(Routes.Settings.DictateFloatingButtonApps) },
             )
 
-            ListPreference(
-                prefs.dictate.floatingButtonDesign,
-                icon = Icons.Default.Brush,
-                modifier = Modifier.settingsSearchAnchor("dictate__floating_button_design_title"),
-                title = stringRes(R.string.dictate__floating_button_design_title),
-                entries = listPrefEntries {
-                    entry(
-                        DictateFloatingButtonDesign.PILL,
-                        stringRes(R.string.dictate__floating_button_design_pill),
-                        stringRes(R.string.dictate__floating_button_design_pill_summary),
-                    )
-                    entry(
-                        DictateFloatingButtonDesign.RING,
-                        stringRes(R.string.dictate__floating_button_design_ring),
-                        stringRes(R.string.dictate__floating_button_design_ring_summary),
-                    )
-                    entry(
-                        DictateFloatingButtonDesign.ORB,
-                        stringRes(R.string.dictate__floating_button_design_orb),
-                        stringRes(R.string.dictate__floating_button_design_orb_summary),
-                    )
-                    entry(
-                        DictateFloatingButtonDesign.CLOUD,
-                        stringRes(R.string.dictate__floating_button_design_cloud),
-                        stringRes(R.string.dictate__floating_button_design_cloud_summary),
-                    )
-                    entry(
-                        DictateFloatingButtonDesign.AURORA,
-                        stringRes(R.string.dictate__floating_button_design_aurora),
-                        stringRes(R.string.dictate__floating_button_design_aurora_summary),
-                    )
-                    entry(
-                        DictateFloatingButtonDesign.LATTICE,
-                        stringRes(R.string.dictate__floating_button_design_lattice),
-                        stringRes(R.string.dictate__floating_button_design_lattice_summary),
-                    )
-                },
-            )
+
 
             ListPreference(
                 prefs.dictate.floatingButtonSize,
@@ -287,17 +250,7 @@ fun DictateFloatingButtonScreen() = FlorisScreen {
                 summaryOff = stringRes(R.string.dictate__floating_button_snap_summary_off),
             )
 
-            ColorPickerPreference(
-                prefs.dictate.floatingButtonColor,
-                icon = Icons.Default.ColorLens,
-                modifier = Modifier.settingsSearchAnchor("dictate__floating_button_color_title"),
-                title = stringRes(R.string.dictate__floating_button_color_title),
-                defaultValueLabel = stringRes(R.string.action__default),
-                showAlphaSlider = false,
-                defaultColors = ColorMappings.colors,
-                // Enable the full RGB/HSV picker (not just the preset palette), matching the accent color.
-                enableAdvancedLayout = true,
-            )
+
 
             SwitchPreference(
                 prefs.dictate.floatingButtonAutoDim,

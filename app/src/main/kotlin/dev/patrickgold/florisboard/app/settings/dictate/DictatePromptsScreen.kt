@@ -119,7 +119,7 @@ fun DictatePromptsScreen(
     editPromptId: Int = -1,
 ) = FlorisScreen {
     title = stringRes(R.string.dictate__prompts_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     scrollable = false
 
     val context = LocalContext.current

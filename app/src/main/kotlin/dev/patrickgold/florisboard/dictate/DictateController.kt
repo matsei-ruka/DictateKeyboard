@@ -2842,7 +2842,7 @@ object DictateController {
 
     private fun deliverToClipboard(context: Context, text: String): Boolean {
         val clipboard = context.getSystemService(android.content.ClipboardManager::class.java) ?: return false
-        val ok = runCatching { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Dictate", text)) }.isSuccess
+        val ok = runCatching { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Arianne", text)) }.isSuccess
         android.widget.Toast.makeText(
             context,
             if (ok) R.string.dictate__ptt_copied_to_clipboard else R.string.dictate__ptt_copy_failed,
@@ -2867,7 +2867,7 @@ object DictateController {
         // and then the failure handler goes to copy the very same text as the recovery route.
         if (DictateAccessibilityService.lastClipText == text) return
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
-        val copied = runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Dictate", text)) }
+        val copied = runCatching { clipboard.setPrimaryClip(ClipData.newPlainText("Arianne", text)) }
         // Tell the overlay what is on the clipboard now, so a paste-based insert moments later does not
         // write the identical text a second time either.
         if (copied.isSuccess) DictateAccessibilityService.lastClipText = text
@@ -4056,7 +4056,7 @@ object DictateController {
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
                 put(MediaStore.Downloads.MIME_TYPE, container.mimeType)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Dictate")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Arianne")
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val resolver = context.contentResolver
@@ -4065,7 +4065,7 @@ object DictateController {
             resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
         } else {
             @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Dictate")
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Arianne")
             dir.mkdirs()
             src.inputStream().use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
         }

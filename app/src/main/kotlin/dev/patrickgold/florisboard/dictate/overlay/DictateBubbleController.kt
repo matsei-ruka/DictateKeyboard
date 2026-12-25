@@ -1252,7 +1252,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     private fun runMenuAction(action: BubbleMenuAction) = when (action) {
         BubbleMenuAction.LANGUAGE -> Unit // its rows set the language themselves; see addPromptMenu
         BubbleMenuAction.TRANSCRIBE_FILE -> launchFromBubble(TranscribeShareActivity.pickIntent(context))
-        BubbleMenuAction.HISTORY -> openSettingsScreen("settings/dictate/history")
+        BubbleMenuAction.HISTORY -> openSettingsScreen("settings/arianne/history")
         BubbleMenuAction.SETTINGS -> openSettingsScreen("settings/dictate")
     }
 

@@ -193,34 +193,21 @@ internal object AriannePromptMenuUi {
             val ring = dp(1.5f).coerceAtLeast(1)
             setPadding(ring, ring, ring, ring)
         }
-        val titles = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(TextView(context).apply {
-                text = "Arianne"
-                setTextColor(p.ink)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
-                typeface = medium
-                includeFontPadding = false
-                letterSpacing = 0.01f
-                maxLines = 1
-            })
-            addView(TextView(context).apply {
-                text = theme.displayName
-                setTextColor(p.inkSoft)
-                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
-                includeFontPadding = false
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { topMargin = dp(3f) })
+        val title = TextView(context).apply {
+            text = "Arianne"
+            setTextColor(p.ink)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 17f)
+            typeface = medium
+            includeFontPadding = false
+            letterSpacing = 0.01f
+            maxLines = 1
         }
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16f), dp(14f), dp(18f), dp(12f))
             addView(medallion, LinearLayout.LayoutParams(medallionSize, medallionSize))
-            addView(titles, LinearLayout.LayoutParams(
+            addView(title, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply { marginStart = dp(12f) })
         }

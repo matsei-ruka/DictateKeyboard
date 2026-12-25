@@ -116,7 +116,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DictateScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -150,7 +150,7 @@ fun DictateScreen() = FlorisScreen {
             modifier = Modifier.settingsSearchAnchor("dictate__history_title"),
             title = stringRes(R.string.dictate__history_title),
             summary = stringRes(R.string.dictate__history_menu_summary),
-            onClick = { navController.navigate(Routes.Settings.DictateHistory) },
+            onClick = { navController.navigate(Routes.Settings.ArianneHistory) },
         )
 
         // "Transcribe a file" (issue #301): the same screen a share lands on, reached from inside.
@@ -206,23 +206,12 @@ fun DictateScreen() = FlorisScreen {
             onClick = { navController.navigate(Routes.Settings.DictateLanguages) },
         )
 
-        // Dictation layout: its own category (issue #199) — the classic keyboard-less layout toggle
-        // today, with more layout options to follow. Kept out of Output, because it changes the whole
-        // keyboard rather than how text is inserted.
-        Preference(
-            icon = Icons.Default.Dialpad,
-            modifier = Modifier.settingsSearchAnchor("dictate__layout_title"),
-            title = stringRes(R.string.dictate__layout_title),
-            summary = stringRes(R.string.dictate__layout_menu_summary),
-            onClick = { navController.navigate(Routes.Settings.DictateLayout) },
-        )
-
         Preference(
             icon = Icons.Default.Spellcheck,
-            modifier = Modifier.settingsSearchAnchor("dictate__formatting_title"),
-            title = stringRes(R.string.dictate__formatting_title),
-            summary = stringRes(R.string.dictate__formatting_menu_summary),
-            onClick = { navController.navigate(Routes.Settings.DictateFormatting) },
+            modifier = Modifier.settingsSearchAnchor("dictate__dictionary_title"),
+            title = stringRes(R.string.dictate__dictionary_title),
+            summary = stringRes(R.string.dictate__dictionary_summary),
+            onClick = { navController.navigate(Routes.Settings.DictateDictionary) },
         )
 
         Preference(
@@ -261,13 +250,7 @@ fun DictateScreen() = FlorisScreen {
             onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
         )
 
-        Preference(
-            icon = Icons.Default.Watch,
-            modifier = Modifier.settingsSearchAnchor("dictate__wear_title"),
-            title = stringRes(R.string.dictate__wear_title),
-            summary = stringRes(R.string.dictate__wear_summary),
-            onClick = { navController.navigate(Routes.Settings.DictateWear) },
-        )
+
     }
 }
 
@@ -278,7 +261,7 @@ fun DictateScreen() = FlorisScreen {
 @Composable
 fun DictateFormattingScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__formatting_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -319,7 +302,7 @@ fun DictateFormattingScreen() = FlorisScreen {
 @Composable
 fun DictateRecordingScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__recording_group)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -512,7 +495,7 @@ fun DictateRecordingScreen() = FlorisScreen {
 @Composable
 fun DictateOutputScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__output_group)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -601,7 +584,7 @@ fun DictateOutputScreen() = FlorisScreen {
 @Composable
 fun DictateLayoutScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__layout_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore

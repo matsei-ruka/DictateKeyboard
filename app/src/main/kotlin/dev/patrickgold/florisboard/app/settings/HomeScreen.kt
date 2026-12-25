@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021-2025 The FlorisBoard Contributors
+ * Copyright (C) 2021-2026 The FlorisBoard Contributors & Matsei Ruka (Arianne)
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,43 +16,46 @@
 
 package dev.patrickgold.florisboard.app.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Gesture
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
-import androidx.compose.material.icons.filled.SmartButton
-import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.Adjust
+import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Spellcheck
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,42 +67,58 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.PreferenceRecovery
 import dev.patrickgold.florisboard.app.Routes
-import dev.patrickgold.florisboard.dictate.data.stats.DictateStats
-import dev.patrickgold.florisboard.lib.compose.FlorisScreen
-import dev.patrickgold.florisboard.lib.util.InputMethodUtils
-import dev.patrickgold.florisboard.lib.util.launchUrl
-import dev.patrickgold.jetpref.datastore.model.collectAsState
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.filled.AudioFile
-import androidx.compose.material3.IconButton
+import dev.patrickgold.florisboard.app.apptheme.LocalAriannePillTheme
+import dev.patrickgold.florisboard.app.apptheme.arianneBadgeFill
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneIconBadge
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneMedallionIcon
+import dev.patrickgold.florisboard.app.settings.dictate.AriannePreferenceRow
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneSectionHeader
+import dev.patrickgold.florisboard.app.settings.dictate.ArianneSwitchRow
+import dev.patrickgold.florisboard.app.settings.dictate.isOverlayServiceEnabled
 import dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity
-import dev.patrickgold.jetpref.datastore.ui.Preference
-import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
-import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.SystemUpdate
+import dev.patrickgold.florisboard.dictate.data.stats.DictateStats
 import dev.patrickgold.florisboard.dictate.update.UpdateBus
+import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.compose.FlorisErrorCard
 import org.florisboard.lib.compose.FlorisIconButton
 import org.florisboard.lib.compose.FlorisWarningCard
 import org.florisboard.lib.compose.stringRes
+import java.text.NumberFormat
 
 @Composable
 fun HomeScreen() = FlorisScreen {
-    title = stringRes(R.string.settings__home__title)
+    title = stringRes(R.string.app_name)
     navigationIconVisible = false
-    previewFieldVisible = true
+    previewFieldVisible = false
+    iconSpaceReserved = false
 
     val navController = LocalNavController.current
     val context = LocalContext.current
+
+    titleContent = {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ArianneMedallionIcon(size = 32.dp)
+            Text(
+                text = stringRes(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
 
     actions {
         FlorisIconButton(
@@ -109,34 +128,41 @@ fun HomeScreen() = FlorisScreen {
     }
 
     content {
-        val isCollapsed by prefs.internal.homeIsBetaToolboxCollapsed.collectAsState()
+        val activeTheme = LocalAriannePillTheme.current
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var pillPermissionGranted by remember { mutableStateOf(isOverlayServiceEnabled(context)) }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    pillPermissionGranted = isOverlayServiceEnabled(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
 
-        val isFlorisBoardEnabled by InputMethodUtils.observeIsFlorisboardEnabled(foregroundOnly = true)
-        val isFlorisBoardSelected by InputMethodUtils.observeIsFlorisboardSelected(foregroundOnly = true)
-        if (!isFlorisBoardEnabled) {
-            FlorisErrorCard(
-                modifier = Modifier.padding(8.dp),
-                showIcon = false,
-                text = stringRes(R.string.settings__home__ime_not_enabled),
-                onClick = { InputMethodUtils.showImeEnablerActivity(context) },
-            )
-        } else if (!isFlorisBoardSelected) {
+        val onboardingDone by prefs.dictate.arianneOnboardingDone.collectAsState()
+        LaunchedEffect(onboardingDone) {
+            if (!onboardingDone) {
+                navController.navigate(Routes.Settings.ArianneOnboarding)
+            }
+        }
+
+        if (!pillPermissionGranted) {
             FlorisWarningCard(
-                modifier = Modifier.padding(8.dp),
-                showIcon = false,
-                text = stringRes(R.string.settings__home__ime_not_selected),
-                onClick = { InputMethodUtils.showImePicker(context) },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                text = stringRes(R.string.arianne__home_pill_permission_notice),
+                onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
             )
         }
 
-        // Settings that could not be read at start were kept instead of written over (#383). This is the
-        // way back to them, offered until they are restored or discarded.
+        // Settings that could not be read at start were kept instead of written over (#383).
         val settingsUnreadable by PreferenceRecovery.pending.collectAsState()
         var showRecoveryDialog by remember { mutableStateOf(false) }
         val recoveryScope = rememberCoroutineScope()
         if (settingsUnreadable) {
             FlorisErrorCard(
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 showIcon = false,
                 text = stringRes(R.string.dictate__settings_unreadable_card),
                 onClick = { showRecoveryDialog = true },
@@ -154,7 +180,6 @@ fun HomeScreen() = FlorisScreen {
                         }
                     }
                 },
-                // Delete, not Discard: several translations of Discard read the same as Cancel beside it.
                 neutralLabel = stringRes(R.string.action__delete),
                 onNeutral = {
                     showRecoveryDialog = false
@@ -167,8 +192,51 @@ fun HomeScreen() = FlorisScreen {
             }
         }
 
-        // Passive dictation-stats summary (issue #142): appears once the user has dictated, taps through
-        // to the full statistics screen. No interruption — just a glanceable "time saved".
+        // Update available banner
+        val updateOffer by UpdateBus.offer.collectAsState()
+        updateOffer?.let { offer ->
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .fillMaxWidth()
+                    .clickable { navController.navigate(Routes.Settings.DictateUpdates) },
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                colors = CardDefaults.cardColors(
+                    containerColor = arianneBadgeFill(activeTheme, strong = true),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ArianneIconBadge(icon = Icons.Default.SystemUpdate, strong = true)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringRes(R.string.dictate__updates_available, "version" to offer.versionName),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = stringRes(R.string.dictate__updates_tap_to_install),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+
+        // Passive dictation-stats summary ("Time saved") styled in the active Arianne theme.
         val statDictations by prefs.dictate.statsDictations.collectAsState()
         val statWords by prefs.dictate.statsWords.collectAsState()
         val statSpoken by prefs.dictate.statsSpokenSeconds.collectAsState()
@@ -176,238 +244,167 @@ fun HomeScreen() = FlorisScreen {
             val saved = DictateStats.savedSeconds(statWords, statSpoken)
             Card(
                 modifier = Modifier
-                    .padding(8.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
                     .fillMaxWidth()
                     .clickable { navController.navigate(Routes.Settings.DictateStats) },
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = arianneBadgeFill(activeTheme, strong = false),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(24.dp))
+                    ArianneIconBadge(icon = Icons.Default.Schedule, strong = true)
                     Column(modifier = Modifier.weight(1f)) {
-                        // Small "saved" label so it's clear the figure is time saved, not usage time.
                         Text(
-                            stringRes(R.string.dictate__stats_time_saved),
+                            text = stringRes(R.string.dictate__stats_time_saved),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        // Emphasized time + count on one line.
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Text(
-                                homeDuration(saved.toLong()),
+                                text = homeDuration(saved.toLong()),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                "· ${NumberFormat.getIntegerInstance().format(statDictations)} ${stringRes(R.string.dictate__stats_dictations)}",
+                                text = "· ${NumberFormat.getIntegerInstance().format(statDictations)} ${stringRes(R.string.dictate__stats_dictations)}",
                                 style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 2.dp),
                             )
                         }
                     }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
 
-        // Milestone celebrations are shown on the keyboard (Smartbar nudge), consistent with rate/donate
-        // (issue #142) — see DictateController.showMilestoneNudge. Not surfaced here.
-
-        /*Card(modifier = Modifier.padding(8.dp)) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Welcome to the 0.4 alpha series!",
-                        style = MaterialTheme.typography.subtitle1,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(modifier = Modifier.weight(1.0f))
-                    IconButton(onClick = { this@content.prefs.internal.homeIsBetaToolboxCollapsed.set(!isCollapsed) }) {
-                        Icon(
-                            painter = painterResource(if (isCollapsed) {
-                                R.drawable.ic_keyboard_arrow_down
-                            } else {
-                                R.drawable.ic_keyboard_arrow_up
-                            }),
-                            contentDescription = null,
-                        )
-                    }
-                }
-                if (!isCollapsed) {
-                    Text("0.4 will be quite a big release and finally work on adding support for word suggestion and inline autocorrect within the keyboard UI, at first for Latin-based languages. Additionally general improvements and bug fixes will also be made.\n")
-                    Text("Currently the alpha releases are preparations for the suggestions implementation and general improvements and bug fixes.\n")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Note that this release does not contain support for word suggestions (will show the current word plus numbers as a placeholder).", color = Color.Red)
-                    Text("Please DO NOT file an issue for this. It is already more than known and a major goal for implementation in 0.4.0. Thank you!\n")
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-            }
-        }*/
-        // "Transcribe a file" (issue #301) reachable in one tap from the top, without going through
-        // the Dictate screen first. The labelled row stays there as well: this icon is what the
-        // settings search cannot find and what nobody discovers who does not already know about it.
+        // Section 1: Voice & transcription
         val dictateContext = LocalContext.current
         val transcribePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) {
                 dictateContext.startActivity(TranscribeShareActivity.intentFor(dictateContext, uri))
             }
         }
-        Preference(
+        ArianneSectionHeader(stringRes(R.string.arianne__home_section_voice))
+        AriannePreferenceRow(
             icon = Icons.Default.Mic,
             title = stringRes(R.string.dictate__title),
+            summary = stringRes(R.string.arianne__home_voice_summary),
+            strongBadge = true,
             onClick = { navController.navigate(Routes.Settings.Dictate) },
             trailing = {
                 IconButton(onClick = { transcribePicker.launch(TranscribeShareActivity.MIME_TYPES) }) {
                     Icon(
                         imageVector = Icons.Default.AudioFile,
                         contentDescription = stringRes(R.string.dictate__import_menu),
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             },
         )
-        // Dictate Voice: a new build found by the update check, offered right at the top.
-        val updateOffer by UpdateBus.offer.collectAsState()
-        updateOffer?.let { offer ->
-            Preference(
-                icon = Icons.Default.SystemUpdate,
-                title = stringRes(R.string.dictate__updates_available, "version" to offer.versionName),
-                summary = stringRes(R.string.dictate__updates_tap_to_install),
-                onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
-            )
-        }
-        SwitchPreference(
-            prefs.dictate.autoCorrectEnabled,
+        ArianneSwitchRow(
+            pref = prefs.dictate.autoCorrectEnabled,
             icon = Icons.Default.AutoFixHigh,
             title = stringRes(R.string.dictate__autocorrect_title),
-            summary = stringRes(R.string.dictate__autocorrect_summary),
+            summaryOn = stringRes(R.string.dictate__autocorrect_summary),
+            summaryOff = stringRes(R.string.dictate__autocorrect_summary),
         )
-        val onboardingDone by prefs.dictate.arianneOnboardingDone.collectAsState()
-        androidx.compose.runtime.LaunchedEffect(onboardingDone) {
-            if (!onboardingDone) {
-                navController.navigate(Routes.Settings.ArianneOnboarding)
-            }
-        }
-        Preference(
+
+        // Section 2: Pill & themes
+        ArianneSectionHeader(stringRes(R.string.arianne__home_section_pill))
+        AriannePreferenceRow(
             icon = Icons.Default.Palette,
             title = stringRes(R.string.arianne__pill_themes_title),
-            summary = stringRes(R.string.arianne__pill_themes_summary),
+            summary = activeTheme.displayName,
             onClick = { navController.navigate(Routes.Settings.AriannePillThemes) },
         )
-        Preference(
-            icon = Icons.Default.History,
-            title = stringRes(R.string.arianne__history_title),
-            summary = stringRes(R.string.arianne__history_summary),
-            onClick = { navController.navigate(Routes.Settings.ArianneHistory) },
+        AriannePreferenceRow(
+            icon = Icons.Default.Adjust,
+            title = stringRes(R.string.dictate__floating_button_enable_title),
+            summary = stringRes(R.string.dictate__floating_button_enable_summary),
+            onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
         )
-        Preference(
-            icon = Icons.Default.Tune,
-            title = stringRes(R.string.arianne__app_tone_title),
-            summary = stringRes(R.string.arianne__app_tone_summary),
-            onClick = { navController.navigate(Routes.Settings.ArianneAppTone) },
+
+        // Section 3: Rewrite & actions
+        ArianneSectionHeader(stringRes(R.string.arianne__home_section_actions))
+        AriannePreferenceRow(
+            icon = Icons.Default.AutoAwesome,
+            title = stringRes(R.string.dictate__rewording_title),
+            summary = stringRes(R.string.arianne__home_rewording_summary),
+            onClick = { navController.navigate(Routes.Settings.DictateRewording) },
         )
-        Preference(
+        AriannePreferenceRow(
             icon = Icons.Default.Bolt,
             title = stringRes(R.string.arianne__pill_actions_title),
             summary = stringRes(R.string.arianne__pill_actions_summary),
             onClick = { navController.navigate(Routes.Settings.AriannePillActions) },
         )
-        Preference(
+        AriannePreferenceRow(
+            icon = Icons.Default.Tune,
+            title = stringRes(R.string.arianne__app_tone_title),
+            summary = stringRes(R.string.arianne__app_tone_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneAppTone) },
+        )
+        AriannePreferenceRow(
             icon = Icons.Default.RecordVoiceOver,
             title = stringRes(R.string.arianne__snippets_title),
             summary = stringRes(R.string.arianne__snippets_summary),
             onClick = { navController.navigate(Routes.Settings.ArianneSnippets) },
         )
-        Preference(
+        AriannePreferenceRow(
             icon = Icons.Default.Spellcheck,
             title = stringRes(R.string.dictate__dictionary_title),
             summary = stringRes(R.string.dictate__dictionary_summary),
             onClick = { navController.navigate(Routes.Settings.DictateDictionary) },
         )
-        Preference(
+
+        // Section 4: History & app
+        ArianneSectionHeader(stringRes(R.string.arianne__home_section_app))
+        AriannePreferenceRow(
+            icon = Icons.Default.History,
+            title = stringRes(R.string.arianne__history_title),
+            summary = stringRes(R.string.arianne__history_summary),
+            onClick = { navController.navigate(Routes.Settings.ArianneHistory) },
+        )
+        AriannePreferenceRow(
             icon = Icons.Default.AutoAwesome,
             title = stringRes(R.string.arianne__onboarding_title),
             summary = stringRes(R.string.arianne__onboarding_summary),
             onClick = { navController.navigate(Routes.Settings.ArianneOnboarding) },
         )
-        Preference(
+        AriannePreferenceRow(
             icon = Icons.Default.SystemUpdate,
             title = stringRes(R.string.dictate__updates_title),
             onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
         )
-        Preference(
-            icon = Icons.Default.Language,
-            title = stringRes(R.string.settings__localization__title),
-            onClick = { navController.navigate(Routes.Settings.Localization) },
-        )
-        Preference(
-            icon = Icons.Outlined.Palette,
-            title = stringRes(R.string.settings__theme__title),
-            onClick = { navController.navigate(Routes.Settings.Theme) },
-        )
-        Preference(
-            icon = Icons.Outlined.Keyboard,
-            title = stringRes(R.string.settings__keyboard__title),
-            onClick = { navController.navigate(Routes.Settings.Keyboard) },
-        )
-        Preference(
-            icon = Icons.Default.SmartButton,
-            title = stringRes(R.string.settings__smartbar__title),
-            onClick = { navController.navigate(Routes.Settings.Smartbar) },
-        )
-        Preference(
-            icon = Icons.Default.Spellcheck,
-            title = stringRes(R.string.settings__typing__title),
-            onClick = { navController.navigate(Routes.Settings.Typing) },
-        )
-        Preference(
-            icon = Icons.Default.Gesture,
-            title = stringRes(R.string.settings__gestures__title),
-            onClick = { navController.navigate(Routes.Settings.Gestures) },
-        )
-        Preference(
-            icon = Icons.AutoMirrored.Outlined.Assignment,
-            title = stringRes(R.string.settings__clipboard__title),
-            onClick = { navController.navigate(Routes.Settings.Clipboard) },
-        )
-        Preference(
-            icon = Icons.Default.SentimentSatisfiedAlt,
-            title = stringRes(R.string.settings__media__title),
-            onClick = { navController.navigate(Routes.Settings.Media) },
-        )
-        // With the other tools the Smartbar opens (issue #424): it is one, and not a dictation feature.
-        Preference(
-            icon = Icons.Outlined.Translate,
-            title = stringRes(R.string.settings__translation__title),
-            onClick = { navController.navigate(Routes.Settings.Translation) },
-        )
-        Preference(
-            icon = Icons.Default.Extension,
-            title = stringRes(R.string.ext__home__title),
-            onClick = { navController.navigate(Routes.Ext.Home) },
-        )
-        Preference(
+        AriannePreferenceRow(
             icon = Icons.Outlined.Build,
             title = stringRes(R.string.settings__other__title),
             onClick = { navController.navigate(Routes.Settings.Other) },
         )
-        // The user guide (Dictate): every feature and setting explained with pictures, on the GitHub wiki.
-        // The screens themselves carry labels only, so this is where the explanations live.
-        Preference(
-            icon = Icons.AutoMirrored.Outlined.HelpOutline,
-            title = stringRes(R.string.settings__help__title),
-            onClick = { context.launchUrl(R.string.dictate__wiki_url) },
-        )
-        Preference(
+        AriannePreferenceRow(
             icon = Icons.Outlined.Info,
             title = stringRes(R.string.about__title),
             onClick = { navController.navigate(Routes.Settings.About) },
         )
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

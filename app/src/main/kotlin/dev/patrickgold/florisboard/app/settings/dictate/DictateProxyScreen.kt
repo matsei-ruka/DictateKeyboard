@@ -41,7 +41,7 @@ import org.florisboard.lib.compose.stringRes
 @Composable
 fun DictateProxyScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__proxy_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore

@@ -169,7 +169,7 @@ object ProviderSetupHandoff {
 @Composable
 fun DictateProvidersScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__providers_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
@@ -236,11 +236,11 @@ fun DictateProvidersScreen() = FlorisScreen {
             // which the pickers link to. Offering every preset meant offering the chance to pick one
             // that could only answer "no API key" at the moment of dictating.
             TranscriptionProviderPreference(
-                entries = ProviderListing.transcriptionChoices(accounts, activeTranscriptionId, isInstalled),
+                entries = ProviderListing.transcriptionChoices(accounts, activeTranscriptionId, isInstalled).filter { it.first != ProviderRegistry.CLOUD.id },
                 // Only what could take over right now. The provider list keeps its current choice listed when
                 // it is no longer set up, so that confirming does not quietly drop it; a fallback in that state
                 // already reads as Off, and offering it again would offer something that does nothing.
-                fallbackChoices = ProviderListing.transcriptionChoices(accounts, selectedId = "", isInstalled),
+                fallbackChoices = ProviderListing.transcriptionChoices(accounts, selectedId = "", isInstalled).filter { it.first != ProviderRegistry.CLOUD.id },
                 effectiveFallbackId = effectiveFallbackId,
             )
             // When the active transcription provider runs single-call multimodal (#130), rewording happens
@@ -249,7 +249,7 @@ fun DictateProvidersScreen() = FlorisScreen {
             RewordingProviderPreference(
                 entries = buildList {
                     ProviderRegistry.presets
-                        .filter { it.capabilities.chat }
+                        .filter { it.id != ProviderRegistry.CLOUD.id && it.capabilities.chat }
                         .filter { ProviderListing.isPickable(it, accounts, activeRewordingId, isInstalled) }
                         .forEach { add(it.id to it.displayName) }
                     customAccounts.forEach { add(it.providerId to ProviderListing.customLabel(it)) }
@@ -268,6 +268,7 @@ fun DictateProvidersScreen() = FlorisScreen {
             // On-device first, above the cloud providers like OpenAI (issue #228); the rest keep their
             // registry display order (sortedByDescending is stable).
             val orderedPresets = ProviderRegistry.presets
+                .filter { it.id != ProviderRegistry.CLOUD.id }
                 .filter { ProviderListing.isListed(it, accounts, activeIds, isInstalled) }
                 .sortedByDescending { it.transcriptionApi == TranscriptionApi.LOCAL_ONDEVICE }
             fun roles(id: String): (@Composable () -> Unit)? =

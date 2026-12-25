@@ -17,6 +17,7 @@
 package org.florisboard.lib.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,8 @@ fun FlorisSimpleCard(
     secondaryText: String? = null,
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    border: BorderStroke? = null,
+    shape: Shape = RoundedCornerShape(16.dp),
     contentPadding: PaddingValues = FlorisCardDefaults.ContentPadding,
     icon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -81,14 +84,14 @@ fun FlorisSimpleCard(
         onClick = onClick ?: { },
         enabled = onClick != null,
         modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        border = border,
         colors = CardDefaults.cardColors(
             contentColor = contentColor,
             containerColor = backgroundColor,
             disabledContainerColor = backgroundColor,
             disabledContentColor = contentColor,
-        )
-        //backgroundColor = backgroundColor,
-        //contentColor = contentColor,
+        ),
     ) {
         Row(
             modifier = Modifier.padding(contentPadding),
@@ -129,14 +132,16 @@ fun FlorisErrorCard(
 ) {
     FlorisSimpleCard(
         modifier = modifier,
-        backgroundColor = Color.Red,
-        contentColor = Color.White,
+        backgroundColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
         onClick = onClick,
         icon = if (showIcon) ({ Icon(
             modifier = Modifier
                 .padding(all = FlorisCardDefaults.IconSpacing)
                 .requiredSize(FlorisCardDefaults.IconRequiredSize),
             imageVector = Icons.Default.ErrorOutline,
+            tint = MaterialTheme.colorScheme.error,
             contentDescription = null,
         ) }) else null,
         text = text,
@@ -154,14 +159,16 @@ fun FlorisWarningCard(
 ) {
     FlorisSimpleCard(
         modifier = modifier,
-        backgroundColor = Color.Yellow,
-        contentColor = Color.Black,
+        backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
         onClick = onClick,
         icon = if (showIcon) ({ Icon(
             modifier = Modifier
                 .padding(all = FlorisCardDefaults.IconSpacing)
                 .requiredSize(FlorisCardDefaults.IconRequiredSize),
             imageVector = Icons.Outlined.Warning,
+            tint = MaterialTheme.colorScheme.primary,
             contentDescription = null,
         ) }) else null,
         text = text,

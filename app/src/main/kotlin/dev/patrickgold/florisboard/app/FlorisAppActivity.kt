@@ -45,7 +45,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import dev.patrickgold.florisboard.R
-import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
+import dev.patrickgold.florisboard.app.apptheme.ArianneAppTheme
+import dev.patrickgold.florisboard.dictate.arianne.AriannePillTheme
 import dev.patrickgold.florisboard.app.ext.ExtensionImportScreenType
 import dev.patrickgold.florisboard.app.setup.NotificationPermissionState
 import dev.patrickgold.florisboard.appContext
@@ -82,7 +83,7 @@ class FlorisAppActivity : ComponentActivity() {
     private val prefs by FlorisPreferenceStore
     private val appContext by appContext()
     private val cacheManager by cacheManager()
-    private var appTheme by mutableStateOf(AppTheme.AUTO)
+    private var ariannePillTheme by mutableStateOf(AriannePillTheme.DEFAULT)
     private var showAppIcon = true
     private var resourcesContext by mutableStateOf(this as Context)
     private var intentToBeHandled by mutableStateOf<Intent?>(null)
@@ -99,8 +100,8 @@ class FlorisAppActivity : ComponentActivity() {
         // deprecated and Play flagged for 6.5.0. The icons' light or dark follows the app theme (FlorisAppTheme).
         enableEdgeToEdge()
 
-        prefs.other.settingsTheme.asFlow().collectIn(lifecycleScope) {
-            appTheme = it
+        prefs.dictate.ariannePillTheme.asFlow().collectIn(lifecycleScope) {
+            ariannePillTheme = AriannePillTheme.byId(it)
         }
         prefs.other.settingsLanguage.asFlow().collectIn(lifecycleScope) {
             val config = Configuration(resources.configuration)
@@ -133,7 +134,7 @@ class FlorisAppActivity : ComponentActivity() {
                     // Keyboard"); the launcher label and on-keyboard UI keep the short app_name.
                     appName = R.string.app_name_full,
                 ) {
-                    FlorisAppTheme(theme = appTheme) {
+                    ArianneAppTheme(theme = ariannePillTheme) {
                         Surface(color = MaterialTheme.colorScheme.background) {
                             AppContent()
                         }

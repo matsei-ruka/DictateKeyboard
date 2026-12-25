@@ -90,7 +90,7 @@ class CrashDialogActivity : ComponentActivity() {
         errorReport.apply {
             appendLine("#### Environment information")
             // The app's own name: a report that said "FlorisBoard" read as if it came from the upstream app.
-            appendLine("- Dictate $versionName (${BuildConfig.VERSION_CODE})")
+            appendLine("- Arianne $versionName (${BuildConfig.VERSION_CODE})")
             appendLine("- Device: ${Devtools.getDeviceName()}")
             appendLine("- Android: ${Devtools.getAndroidVersion()}")
             appendLine()

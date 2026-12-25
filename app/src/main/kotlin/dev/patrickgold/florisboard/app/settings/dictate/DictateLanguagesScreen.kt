@@ -58,7 +58,7 @@ import org.florisboard.lib.compose.stringRes
 @Composable
 fun DictateLanguagesScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__languages_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
 
     val prefs by FlorisPreferenceStore
 

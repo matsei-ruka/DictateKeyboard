@@ -125,9 +125,9 @@
     <string name="settings__home__title" comment="Title of the Home screen">Benvenuto in {app_name}</string>
     <string name="settings__home__ime_not_enabled" comment="Error message shown in Home fragment when Dictate Keyboard is not enabled in the system">{app_name} non è abilitato nel sistema e quindi non sarà disponibile come metodo di immissione. Clicca qui per risolvere il problema.</string>
     <string name="settings__home__ime_not_selected" comment="Warning message shown in Home fragment when Dictate Keyboard is not selected as the default keyboard">{app_name} non è la tastiera predefinita. Clicca qui per risolvere il problema.</string>
-    <string name="dictate__settings_unreadable_card">Non è stato possibile leggere le tue impostazioni, quindi Dictate è partito con i valori predefiniti. Tocca qui per recuperarle.</string>
+    <string name="dictate__settings_unreadable_card">Non è stato possibile leggere le tue impostazioni, quindi Arianne è partito con i valori predefiniti. Tocca qui per recuperarle.</string>
     <string name="dictate__settings_unreadable_title">Ripristinare?</string>
-    <string name="dictate__settings_unreadable_message">All’avvio Dictate non è riuscito a leggere il suo file delle impostazioni. Lo ha conservato intatto ed è partito con i valori predefiniti. «Ripristina» riporta fornitori, chiavi, prompt e impostazioni com’erano. «Elimina» cancella il vecchio file.</string>
+    <string name="dictate__settings_unreadable_message">All’avvio Arianne non è riuscito a leggere il suo file delle impostazioni. Lo ha conservato intatto ed è partito con i valori predefiniti. «Ripristina» riporta fornitori, chiavi, prompt e impostazioni com’erano. «Elimina» cancella il vecchio file.</string>
     <string name="dictate__settings_restore_failed">Le vecchie impostazioni non si possono ancora leggere.</string>
     <string name="settings__search__title" comment="Title of the settings search screen">Cerca nelle impostazioni</string>
     <string name="settings__search__placeholder" comment="Placeholder in the settings search field">Cerca nelle impostazioni…</string>
@@ -580,7 +580,7 @@
     <string name="physical_keyboard__app_shortcuts_assign__summary">Scegli quale app apre ogni Sym + lettera</string>
     <string name="physical_keyboard__app_shortcuts__key">Sym + {letter}</string>
     <string name="physical_keyboard__app_shortcuts__not_assigned">Non assegnata</string>
-    <string name="physical_keyboard__app_shortcuts__note">Le scorciatoie funzionano ogni volta che Dictate è la tastiera attiva, anche nella schermata Home. In un campo di testo, una lettera senza app mantiene il normale comportamento di Sym.</string>
+    <string name="physical_keyboard__app_shortcuts__note">Le scorciatoie funzionano ogni volta che Arianne è la tastiera attiva, anche nella schermata Home. In un campo di testo, una lettera senza app mantiene il normale comportamento di Sym.</string>
     <string name="physical_keyboard__app_shortcuts__pick_title">Scegli l\'app per Sym + {letter}</string>
     <string name="physical_keyboard__app_shortcuts__remove">Rimuovi scorciatoia</string>
     <string name="physical_keyboard__app_shortcuts__search">Cerca app</string>
@@ -598,8 +598,8 @@
     <string name="backup_and_restore__back_up__files">Scegli di cosa eseguire il backup</string>
     <string name="backup_and_restore__back_up__files_jetpref_datastore">Impostazioni</string>
     <string name="backup_and_restore__back_up__files_provider_credentials">Chiavi API e password</string>
-    <string name="backup_and_restore__back_up__credentials_warning">Questo archivio contiene le tue chiavi API e le tue password in chiaro, insieme al tuo credito Dictate Cloud: chi lo riceve può dettare a tue spese. Non condividerlo e, se lo hai già fatto, cambia la chiave presso il tuo fornitore. Tutto ciò che è selezionato qui sotto viaggia con lui, compresa la cronologia delle trascrizioni e gli appunti.</string>
-    <string name="backup_and_restore__back_up__credentials_excluded_note">Questo archivio non contiene chiavi API, password né credito Dictate Cloud, quindi puoi condividerlo, ma non ripristinerà nemmeno i tuoi. Tutto ciò che è selezionato qui sotto è comunque incluso, compresa la cronologia delle trascrizioni e gli appunti.</string>
+    <string name="backup_and_restore__back_up__credentials_warning">Questo archivio contiene le tue chiavi API e le tue password in chiaro, insieme al tuo credito Arianne: chi lo riceve può dettare a tue spese. Non condividerlo e, se lo hai già fatto, cambia la chiave presso il tuo fornitore. Tutto ciò che è selezionato qui sotto viaggia con lui, compresa la cronologia delle trascrizioni e gli appunti.</string>
+    <string name="backup_and_restore__back_up__credentials_excluded_note">Questo archivio non contiene chiavi API, password né credito Arianne, quindi puoi condividerlo, ma non ripristinerà nemmeno i tuoi. Tutto ciò che è selezionato qui sotto è comunque incluso, compresa la cronologia delle trascrizioni e gli appunti.</string>
     <string name="backup_and_restore__back_up__personal_content_note">Questo archivio non contiene chiavi API né password, ma contiene tutto ciò che è selezionato qui sotto: la cronologia delle trascrizioni con le registrazioni conservate, gli appunti, i tuoi prompt e le parole che la tastiera ha imparato da te.</string>
     <string name="backup_and_restore__back_up__encrypted_note">Questo archivio è cifrato con la tua password, e tutto ciò che è selezionato qui sotto può essere ripristinato solo con essa. Se dimentichi la password, nessuno potrà ripristinare questo backup, nemmeno tu.</string>
     <string name="backup_and_restore__back_up__password">Protezione con password</string>
@@ -611,7 +611,7 @@
     <string name="backup_and_restore__restore__encrypted">Questo archivio di backup è protetto da una password. Inseriscila per vedere cosa contiene.</string>
     <string name="backup_and_restore__restore__unlock">Sblocca</string>
     <string name="backup_and_restore__restore__wrong_password">Password errata</string>
-    <string name="backup_and_restore__restore__encrypted_unreadable">Impossibile aprire questo archivio. È danneggiato oppure è stato creato con una versione più recente di Dictate.</string>
+    <string name="backup_and_restore__restore__encrypted_unreadable">Impossibile aprire questo archivio. È danneggiato oppure è stato creato con una versione più recente di Arianne.</string>
     <string name="backup_and_restore__back_up__files_ime_keyboard">Estensioni della tastiera</string>
     <string name="backup_and_restore__back_up__files_ime_spelling">Estensioni ortografiche / dizionari</string>
     <string name="backup_and_restore__back_up__files_ime_theme">Estensioni del tema</string>
@@ -623,7 +623,7 @@
     <string name="backup_and_restore__restore__metadata">Archio di backup selezionato</string>
     <string name="backup_and_restore__restore__metadata_warn_different_version">Questo archivio di backup è stato generato in una versione diversa da quella corrente, che è generalmente supportata. Tieni presente, tuttavia, che possono verificarsi problemi minori o alcune preferenze potrebbero non essere trasferite correttamente a causa di differenze di funzionalità.</string>
     <string name="backup_and_restore__restore__metadata_warn_different_vendor">Questo archivio di backup è stato generato in un\'app di terze parti, che generalmente non è supportata. Potrebbero verificarsi perdite di dati, ripristinare a proprio rischio!</string>
-    <string name="backup_and_restore__restore__metadata_note_no_credentials">Questo archivio di backup non contiene chiavi API né password. Tutto il resto viene ripristinato. L’unione mantiene le chiavi già presenti su questo dispositivo; la sovrascrittura le elimina, compreso un codice di recupero Dictate Cloud, che non può essere digitato di nuovo.</string>
+    <string name="backup_and_restore__restore__metadata_note_no_credentials">Questo archivio di backup non contiene chiavi API né password. Tutto il resto viene ripristinato. L’unione mantiene le chiavi già presenti su questo dispositivo; la sovrascrittura le elimina, compreso un codice di recupero Arianne, che non può essere digitato di nuovo.</string>
     <string name="backup_and_restore__restore__metadata_error_invalid_metadata">Questo archivio di backup contiene metadati non validi. O è stato corrotto o modificato male. Il ripristino da questo archivio non è possibile, selezionane un altro.</string>
     <string name="backup_and_restore__restore__metadata_error_nothing_to_restore">Questo archivio di backup non contiene alcun file da ripristinare, selezionane un altro.</string>
     <string name="backup_and_restore__restore__mode">Modalità di ripristino</string>
@@ -633,17 +633,17 @@
     <string name="backup_and_restore__restore__failure">Impossibile ripristinare i dati: {error_message}</string>
     <!-- Crash Dialog strings -->
     <string name="crash_dialog__title" comment="Title of crash dialog">Segnalazione errore</string>
-    <string name="crash_dialog__description" comment="Description of crash dialog">Ci dispiace per l\'inconveniente, ma Dictate si è chiuso a causa di un errore inaspettato.</string>
-    <string name="crash_dialog__report_instructions" comment="Issue tracker report instructions for the crash dialog. The %s placeholder is the name of the crash report template and always in English/LTR.">Se desideri segnalare questo errore, prima controlla se è già stato segnalato nel centro problemi su GitHub.\nSe non lo è, copia il registro di \'interruzione generato e apri un nuovo problema. Usa il modello \"%s\" e compila la descrizione, i passi per riprodurre il problema, e incolla il registro di interruzione generato alla fine. Questo aiuta a migliorare Dictate e a renderlo più stabile per tutti. Grazie!</string>
+    <string name="crash_dialog__description" comment="Description of crash dialog">Ci dispiace per l\'inconveniente, ma Arianne si è chiuso a causa di un errore inaspettato.</string>
+    <string name="crash_dialog__report_instructions" comment="Issue tracker report instructions for the crash dialog. The %s placeholder is the name of the crash report template and always in English/LTR.">Se desideri segnalare questo errore, prima controlla se è già stato segnalato nel centro problemi su GitHub.\nSe non lo è, copia il registro di \'interruzione generato e apri un nuovo problema. Usa il modello \"%s\" e compila la descrizione, i passi per riprodurre il problema, e incolla il registro di interruzione generato alla fine. Questo aiuta a migliorare Arianne e a renderlo più stabile per tutti. Grazie!</string>
     <string name="crash_dialog__copy_to_clipboard" comment="Label of Copy to clipboard button in crash dialog">Copia negli appunti di sistema</string>
     <string name="crash_dialog__copy_to_clipboard_success" comment="Label of Copy to clipboard success message in crash dialog">Copiato negli appunti di sistema</string>
     <string name="crash_dialog__copy_to_clipboard_failure" comment="Label of Copy to clipboard failure message in crash dialog">Impossibile copiare sugli appunti di sistema: l\'istanza del gestore appunti non è stata trovata</string>
     <string name="crash_dialog__open_issue_tracker" comment="Label of Open issue tracker button in crash dialog">Apri il centro problemi (github.com)</string>
     <string name="crash_dialog__close" comment="Label of Close button in crash dialog">Chiudi</string>
-    <string name="crash_notification_channel__title" comment="Title of crash notification channel">Segnalazioni di errore di Dictate</string>
-    <string name="crash_once_notification__title" comment="Title of the notification for a single crash">Dictate ha smesso di funzionare…</string>
+    <string name="crash_notification_channel__title" comment="Title of crash notification channel">Segnalazioni di errore di Arianne</string>
+    <string name="crash_once_notification__title" comment="Title of the notification for a single crash">Arianne ha smesso di funzionare…</string>
     <string name="crash_once_notification__body" comment="Body of the notification for a single crash">Tocca per visualizzare i dettagli dell\'errore</string>
-    <string name="crash_multiple_notification__title" comment="Title of the notification for consecutive crashes">Dictate sembra aver ripetutamente smesso di funzionare…</string>
+    <string name="crash_multiple_notification__title" comment="Title of the notification for consecutive crashes">Arianne sembra aver ripetutamente smesso di funzionare…</string>
     <string name="crash_multiple_notification__body" comment="Body of the notification for consecutive crashes">Ripiega alla tastiera precedente per porre fine ai crash ripetuti. Tocca per visualizzare i dettagli dell\'errore</string>
     <!-- Clipboard strings -->
     <string name="editing__back_to_keyboard">Torna alla tastiera</string>
@@ -1007,8 +1007,8 @@
     <string name="about__feedback__summary">Invia un\'email con domande, bug o idee</string>
     <string name="about__feedback__email">contact@devemperor.net</string>
     <string name="about__feedback__subject">Dictate Feedback</string>
-    <string name="setup__provider__title">Scegli come Dictate trascrive</string>
-    <string name="setup__provider__choose_intro">Dictate trasforma la tua voce in testo con un servizio di IA. Alla maggior parte delle persone basta uno di questi due modi — e se preferisci fare a meno del cloud, sotto ne trovi altri due.</string>
+    <string name="setup__provider__title">Scegli come Arianne trascrive</string>
+    <string name="setup__provider__choose_intro">Arianne trasforma la tua voce in testo con un servizio di IA. Alla maggior parte delle persone basta uno di questi due modi — e se preferisci fare a meno del cloud, sotto ne trovi altri due.</string>
     <string name="setup__provider__choice_cloud_title">Acquistare credito nell\'app</string>
     <string name="setup__provider__choice_cloud_body">Dictate Cloud: nessun account da nessuna parte, nessuna chiave API. Acquisti minuti di dettatura tramite Google Play e non scadono mai. La via comoda — e un po\' più cara che rivolgersi direttamente a un fornitore.</string>
     <string name="setup__provider__choice_cloud_btn">Mostra i pacchetti di credito</string>
@@ -1020,15 +1020,15 @@
     <string name="setup__provider__choice_local_title">Sul tuo dispositivo, offline</string>
     <string name="setup__provider__choice_local_body">Scarica una volta sola un modello vocale. Nessun account, nessun costo e nessun audio lascia il telefono.</string>
     <string name="setup__provider__choice_server_title">Un server tuo</string>
-    <string name="setup__provider__choice_server_body">Punta Dictate a un server vocale che gestisci tu, o a qualsiasi endpoint compatibile con OpenAI.</string>
+    <string name="setup__provider__choice_server_body">Punta Arianne a un server vocale che gestisci tu, o a qualsiasi endpoint compatibile con OpenAI.</string>
     <string name="setup__provider__local_intro">Il riconoscimento vocale gira allora sul tuo telefono: non viene inviato nulla da nessuna parte e funziona anche senza connessione. Scegli ora un modello da scaricare — potrai aggiungerne o cambiarne altri più avanti.</string>
     <string name="setup__provider__local_recommended">Consigliato per la tua lingua</string>
     <string name="setup__provider__local_bigger">Più preciso, ma un download molto più grande</string>
     <string name="setup__provider__local_download_btn">Scarica modello</string>
     <string name="setup__provider__local_use_btn">Usa questo modello</string>
     <string name="setup__provider__local_all_models">Mostra tutti i modelli</string>
-    <string name="setup__provider__intro">Dictate trasforma la tua voce in testo con l\'aiuto di un servizio IA online. Per usarlo ti serve una tua chiave personale per un servizio di questo tipo.</string>
-    <string name="setup__provider__what_is_key">Una chiave API è come una password personale che consente a Dictate di usare il servizio per te. Crearne una è gratuito e richiede circa due minuti.</string>
+    <string name="setup__provider__intro">Arianne trasforma la tua voce in testo con l\'aiuto di un servizio IA online. Per usarlo ti serve una tua chiave personale per un servizio di questo tipo.</string>
+    <string name="setup__provider__what_is_key">Una chiave API è come una password personale che consente a Arianne di usare il servizio per te. Crearne una è gratuito e richiede circa due minuti.</string>
     <string name="setup__provider__recommended">Consigliamo <b>Groq</b>: è veloce e gratuito per la dettatura di tutti i giorni.</string>
     <string name="setup__provider__steps_groq">1. Tocca il pulsante qui sotto per aprire Groq.\n2. Accedi con Google o con il tuo indirizzo email.\n3. Tocca «Create API Key», assegnale un nome qualsiasi e conferma.\n4. Copia la chiave (inizia con «gsk_»).\n5. Torna qui e tocca «Incolla chiave API» qui sotto.</string>
     <string name="setup__provider__steps_generic">1. Tocca il pulsante qui sotto per aprire {provider}.\n2. Crea un account se non ne hai ancora uno.\n3. Crea una nuova chiave API e copiala.\n4. Torna qui e tocca «Incolla chiave API» qui sotto.</string>
@@ -1042,7 +1042,7 @@
     <string name="setup__provider__skip_btn">Configura più tardi</string>
     <string name="setup__provider__other_provider">Usa un altro fornitore IA</string>
     <string name="setup__provider__other_provider_hint">Avanzate: scegli un servizio diverso da Groq. Ti servirà una chiave API di quel fornitore.</string>
-    <string name="setup__finish_up__add_key_hint">Suggerimento: non hai ancora aggiunto una chiave IA. Aggiungine una in qualsiasi momento in Impostazioni → Dictate → Fornitori IA per iniziare a dettare.</string>
+    <string name="setup__finish_up__add_key_hint">Suggerimento: non hai ancora aggiunto una chiave IA. Aggiungine una in qualsiasi momento in Impostazioni → Voce e trascrizione → Fornitori IA per iniziare a dettare.</string>
     <string name="crash_dialog__bug_report_template">Rapporto di arresto anomalo</string>
     <string name="enum__swipe_action__toggle_compact_layout">Attiva/disattiva layout compatto</string>
     <string name="unit__hours__symbol">{v} h</string>
@@ -1053,26 +1053,26 @@
     <string name="unit__display_pixel__symbol">{v} dp</string>
     <string name="unit__display_pixel_per_seconds__symbol">{v} dp/s</string>
     <string name="dictate__accessibility_service_summary">Mostra un pulsante flottante per dettare in qualsiasi campo di testo.</string>
-    <string name="dictate__accessibility_service_description">Dictate usa questo servizio per il pulsante di dettatura flottante. Quando è attivo, rileva quando un campo di testo è a fuoco in qualsiasi app — così il pulsante può comparire — e inserisce il tuo parlato trascritto in quel campo. Dictate legge solo il campo a fuoco per inserire il testo al cursore; non raccoglie, memorizza né condivide altri contenuti dello schermo.</string>
+    <string name="dictate__accessibility_service_description">Arianne usa questo servizio per il pulsante di dettatura flottante. Quando è attivo, rileva quando un campo di testo è a fuoco in qualsiasi app — così il pulsante può comparire — e inserisce il tuo parlato trascritto in quel campo. Arianne legge solo il campo a fuoco per inserire il testo al cursore; non raccoglie, memorizza né condivide altri contenuti dello schermo.</string>
     <string name="dictate__overlay_notification_channel">Pulsante di dettatura flottante</string>
     <string name="dictate__overlay_notification_recording">Registrazione — tocca il pulsante flottante per trascrivere</string>
     <string name="dictate__overlay_notification_working">Trascrizione…</string>
     <string name="dictate__floating_button_title">Pulsante flottante</string>
-    <string name="dictate__floating_button_enable_title">Pulsante di dettatura flottante</string>
+    <string name="dictate__floating_button_enable_title">Pill fluttuante</string>
     <string name="dictate__floating_button_enable_summary">Mostra un pulsante flottante per dettare in qualsiasi app, anche quando è attiva un’altra tastiera.</string>
     <string name="dictate__floating_button_permission_group">Configurazione</string>
     <string name="dictate__floating_button_service_title">Servizio di accessibilità</string>
     <string name="dictate__floating_button_service_enabled">Attivo · tocca per aprire le impostazioni di sistema</string>
     <string name="dictate__floating_button_service_disabled">Non ancora attivo · tocca per configurare</string>
     <string name="dictate__floating_button_disclosure_title">Attiva il pulsante flottante</string>
-    <string name="dictate__floating_button_disclosure_message">Per mostrare il pulsante flottante, Dictate ha bisogno del servizio di accessibilità. Rileva quando un campo di testo è a fuoco in qualsiasi app — così il pulsante può comparire — e inserisce il tuo parlato trascritto in quel campo. Dictate legge solo il campo a fuoco per inserire il testo; non raccoglie, memorizza né condivide altri contenuti dello schermo.\n\nNella schermata successiva, trova «Pulsante flottante di Dictate» e attivalo.</string>
+    <string name="dictate__floating_button_disclosure_message">Per mostrare il pulsante flottante, Arianne ha bisogno del servizio di accessibilità. Rileva quando un campo di testo è a fuoco in qualsiasi app — così il pulsante può comparire — e inserisce il tuo parlato trascritto in quel campo. Arianne legge solo il campo a fuoco per inserire il testo; non raccoglie, memorizza né condivide altri contenuti dello schermo.\n\nNella schermata successiva, trova «Pulsante flottante di Arianne» e attivalo.</string>
     <string name="dictate__floating_button_disclosure_continue">Apri impostazioni</string>
     <string name="dictate__floating_button_mic_title">Accesso al microfono</string>
     <string name="dictate__floating_button_mic_summary">Necessario per registrare la tua voce · tocca per concedere</string>
     <string name="dictate__floating_button_show_when_title">Quando mostrarlo</string>
     <string name="dictate__floating_button_show_when_field">Appena si seleziona un campo di testo</string>
     <string name="dictate__floating_button_show_when_keyboard">Solo con la tastiera aperta</string>
-    <string name="dictate__floating_button_show_when_dictate_keyboard">Anche con la tastiera Dictate</string>
+    <string name="dictate__floating_button_show_when_dictate_keyboard">Anche con la tastiera Arianne</string>
     <string name="dictate__action_continue_recording">Continua registrazione</string>
     <string name="dictate__a11y_mic_hold_local">Trascrivi sul dispositivo</string>
     <string name="smartbar__a11y_show_actions">Mostra azioni</string>
@@ -1102,12 +1102,12 @@
     <string name="dictate__floating_button_apps_scope_all">Tutte le app</string>
     <string name="dictate__floating_button_apps_scope_only">Solo le app qui sotto</string>
     <string name="dictate__floating_button_apps_scope_except">Tutte tranne le app qui sotto</string>
-    <string name="dictate__floating_button_apps_note">Il pulsante non viene mai disegnato sopra un\'app che escludi, e Dictate non ne legge i campi di testo. Un\'app che rifiuta i servizi di accessibilità in quanto tali vedrà comunque che il servizio è attivo.</string>
+    <string name="dictate__floating_button_apps_note">Il pulsante non viene mai disegnato sopra un\'app che escludi, e Arianne non ne legge i campi di testo. Un\'app che rifiuta i servizi di accessibilità in quanto tali vedrà comunque che il servizio è attivo.</string>
     <string name="dictate__floating_button_apps_list_title">App</string>
     <string name="dictate__floating_button_apps_search">Cerca app</string>
     <string name="dictate__floating_button_apps_none">Nessuna app trovata per «{search_term}»</string>
     <string name="dictate__floating_button_design_title">Stile del pulsante</string>
-    <string name="dictate__floating_button_no_prompts">Ancora nessun prompt di riformulazione: aggiungine nelle impostazioni di Dictate.</string>
+    <string name="dictate__floating_button_no_prompts">Ancora nessun prompt di riformulazione: aggiungine nelle impostazioni di Arianne.</string>
     <string name="dictate__floating_button_remember_position_summary_off">Una posizione condivisa per tutte le app.</string>
     <string name="dictate__floating_button_remember_position_summary_on">Ogni app mantiene la propria posizione del pulsante.</string>
     <string name="dictate__floating_button_remember_position_title">Ricorda posizione per app</string>
@@ -1135,7 +1135,7 @@
     <string name="setup__floating_button__skip_btn">Salta — userò la tastiera</string>
     <string name="dictate__floating_button_badge_new">Novità</string>
     <string name="dictate__panel_title">Prompt IA</string>
-    <string name="dictate__panel_no_prompts">Ancora nessun prompt. Aggiungine qualcuno nelle impostazioni di Dictate, in «Riformulazione».</string>
+    <string name="dictate__panel_no_prompts">Ancora nessun prompt. Aggiungine qualcuno nelle impostazioni di Arianne, in «Riformulazione».</string>
     <string name="dictate__prompts_layout_title">Layout dei prompt</string>
     <string name="dictate__prompts_layout_panel_label">Pannello dedicato</string>
     <string name="dictate__prompts_layout_panel_description">Apri i prompt in un pannello dedicato tramite il pulsante a bacchetta magica.</string>
@@ -1153,7 +1153,7 @@
     <string name="dictate__voice_input_transcribing">Trascrizione…</string>
     <string name="dictate__voice_input_stop">Fatto</string>
     <string name="dictate__voice_input_hint">Tocca per inviare</string>
-    <string name="dictate__error_no_api_key">Nessuna chiave API impostata – configurala nelle impostazioni di Dictate.</string>
+    <string name="dictate__error_no_api_key">Nessuna chiave API impostata – configurala nelle impostazioni di Arianne.</string>
     <string name="dictate__error_transcription_failed">Trascrizione non riuscita.</string>
     <string name="dictate__error_unknown">Errore sconosciuto durante la trascrizione.</string>
     <string name="dictate__error_rewording_failed">Riformulazione non riuscita.</string>
@@ -1186,13 +1186,13 @@
     <string name="dictate__action_dismiss">Ignora</string>
     <string name="dictate__action_yes">Sì</string>
     <string name="dictate__action_no">No, grazie</string>
-    <string name="dictate__promo_rate_message">Ti piace Dictate?</string>
-    <string name="dictate__promo_donate_message">Sostieni Dictate?</string>
+    <string name="dictate__promo_rate_message">Ti piace Arianne?</string>
+    <string name="dictate__promo_donate_message">Sostieni Arianne?</string>
     <string name="dictate__promo_rate_action">Valuta</string>
     <string name="dictate__promo_donate_action">Dona</string>
-    <string name="dictate__promo_changelog_message">Dictate è stato aggiornato</string>
+    <string name="dictate__promo_changelog_message">Arianne è stato aggiornato</string>
     <string name="dictate__promo_changelog_action">Dettagli</string>
-    <string name="dictate__title">Dictate</string>
+    <string name="dictate__title">Voce e trascrizione</string>
     <string name="dictate__provider_title">Fornitore di trascrizione</string>
     <string name="dictate__provider__openai">OpenAI</string>
     <string name="dictate__provider__groq">Groq</string>
@@ -1449,7 +1449,7 @@
     <string name="dictate__command_word_summary">Le dettature che iniziano con «{word}» vengono eseguite come istruzione dal vivo</string>
     <string name="dictate__command_word_placeholder">Jarvis</string>
     <string name="dictate__command_word_info_title">Informazioni sulla parola di comando</string>
-    <string name="dictate__command_word_info_description">Normalmente Dictate scrive quello che dici. Se imposti una parola di comando, una dettatura che inizia con essa diventa un’istruzione: la parola viene rimossa e il resto viene inviato all’IA, insieme al testo selezionato se presente.\n\n«Jarvis, rendilo più formale» riscrive la selezione. «Jarvis, qual è la capitale del Giappone» scrive la risposta nel campo. È il pulsante Istruzione dal vivo, raggiunto pronunciandone il nome invece di toccarlo.\n\nLa parola vale solo all’inizio della dettatura e solo come parola intera: scegli quindi qualcosa con cui inizi raramente una frase.</string>
+    <string name="dictate__command_word_info_description">Normalmente Arianne scrive quello che dici. Se imposti una parola di comando, una dettatura che inizia con essa diventa un’istruzione: la parola viene rimossa e il resto viene inviato all’IA, insieme al testo selezionato se presente.\n\n«Jarvis, rendilo più formale» riscrive la selezione. «Jarvis, qual è la capitale del Giappone» scrive la risposta nel campo. È il pulsante Istruzione dal vivo, raggiunto pronunciandone il nome invece di toccarlo.\n\nLa parola vale solo all’inizio della dettatura e solo come parola intera: scegli quindi qualcosa con cui inizi raramente una frase.</string>
     <string name="dictate__auto_formatting_title">Formattazione automatica</string>
     <string name="dictate__auto_formatting_summary">Converti gli indizi di formattazione dettati in Markdown (titoli, elenchi, …)</string>
     <string name="dictate__system_prompt_title">Istruzione di riformulazione</string>
@@ -1562,9 +1562,9 @@
     <string name="dictate__import_not_audio">Questo file non contiene audio.</string>
     <string name="dictate__import_only_first">Viene trascritto solo il primo file: altri {count} sono stati esclusi.</string>
     <string name="dictate__setup_description">Configura il tuo fornitore IA e la chiave API per iniziare a dettare con il microfono.</string>
-    <string name="dictate__setup_configure_btn">Configura Dictate</string>
+    <string name="dictate__setup_configure_btn">Configura Arianne</string>
     <string name="setup__grant_mic_permission__title">Accesso al microfono</string>
-    <string name="setup__grant_mic_permission__description">Dictate ha bisogno dell\'accesso al microfono per registrare la tua voce e trascriverla.</string>
+    <string name="setup__grant_mic_permission__description">Arianne ha bisogno dell\'accesso al microfono per registrare la tua voce e trascriverla.</string>
     <string name="setup__grant_mic_permission__btn">Concedi l\'autorizzazione al microfono</string>
     <string name="changelog__dialog_title">Novità</string>
     <string name="changelog__view_all">Vedi tutte le modifiche</string>
@@ -1612,7 +1612,7 @@
     <string name="dictate__floating_button_copy_to_clipboard_summary_on">Ogni dettatura viene anche copiata negli appunti, così puoi incollarla manualmente se l\'inserimento non riesce. Su alcuni telefoni può mostrare un avviso degli appunti.</string>
     <string name="dictate__floating_button_copy_to_clipboard_summary_off">Le dettature vengono solo inserite, non copiate negli appunti.</string>
     <string name="dictate__floating_button_menu_group">Menu a pressione prolungata</string>
-    <string name="dictate__floating_button_menu_settings_title">Impostazioni di Dictate</string>
+    <string name="dictate__floating_button_menu_settings_title">Impostazioni di Arianne</string>
     <string name="dictate__floating_button_side_buttons_title">Pulsanti aggiuntivi</string>
     <string name="dictate__mappings_add">Aggiungi regola</string>
     <string name="dictate__mappings_editor_title">Regola</string>
@@ -1725,7 +1725,7 @@
     <string name="dictate__history_export_all_result">{written} scritte, {skipped} già presenti, {failed} non riuscite</string>
     <string name="dictate__history_export_last_failure">Una scrittura non è riuscita {when}. «Esporta tutto ora» recupera ciò che manca.</string>
     <string name="dictate__history_export_warning_title">Cosa finisce lì</string>
-    <string name="dictate__history_export_warning_message">La cartella conterrà il testo di ogni dettatura che farai da ora in poi, e anche le registrazioni se lo attivi. Tutto ciò che la sincronizza — un client cloud, uno strumento di backup, un\'altra app — porta quelle trascrizioni fuori da questo dispositivo.\n\nDictate continua a scrivere finché non disconnetti la cartella e non vi cancella mai nulla: le voci che escono dalla cronologia restano nella cartella. I campi password e in incognito non vengono mai registrati e quindi mai esportati.</string>
+    <string name="dictate__history_export_warning_message">La cartella conterrà il testo di ogni dettatura che farai da ora in poi, e anche le registrazioni se lo attivi. Tutto ciò che la sincronizza — un client cloud, uno strumento di backup, un\'altra app — porta quelle trascrizioni fuori da questo dispositivo.\n\nArianne continua a scrivere finché non disconnetti la cartella e non vi cancella mai nulla: le voci che escono dalla cronologia restano nella cartella. I campi password e in incognito non vengono mai registrati e quindi mai esportati.</string>
     <string name="dictate__history_export_needs_history">L\'esportazione su cartella scrive ciò che la cronologia registra, quindi la cronologia deve essere attiva.</string>
     <string name="dictate__history_export_enable_history">Attiva cronologia</string>
     <string name="dictate__history_export_pick_failed">Impossibile ottenere l\'accesso in scrittura a quella cartella</string>
@@ -1748,15 +1748,15 @@
     <string name="dictate__stats_reset_confirm_title">Azzerare le statistiche?</string>
     <string name="dictate__stats_reset_confirm_msg">Questo cancella definitivamente tutte le tue statistiche di dettatura.</string>
     <string name="dictate__stats_share">Condividi</string>
-    <string name="dictate__stats_share_text">Ho risparmiato %1$s con Dictate — %2$s dettature, %3$s parole. 🎤</string>
+    <string name="dictate__stats_share_text">Ho risparmiato %1$s con Arianne — %2$s dettature, %3$s parole. 🎤</string>
     <string name="dictate__stats_view">Vedi le statistiche</string>
     <string name="dictate__stats_milestones_title">Festeggia i traguardi</string>
     <string name="dictate__stats_milestones_summary">Festeggia una volta quando raggiungi un traguardo di tempo risparmiato o di dettature</string>
     <string name="dictate__stats_milestone_title">Traguardo raggiunto 🎉</string>
-    <string name="dictate__stats_milestone_time">Hai risparmiato %s con Dictate — ottimo!</string>
-    <string name="dictate__stats_milestone_count">Hai raggiunto %s dettature con Dictate!</string>
-    <string name="dictate__promo_milestone_time">%s risparmiato con Dictate! 🎉</string>
-    <string name="dictate__promo_milestone_count">%s dettature con Dictate! 🎉</string>
+    <string name="dictate__stats_milestone_time">Hai risparmiato %s con Arianne — ottimo!</string>
+    <string name="dictate__stats_milestone_count">Hai raggiunto %s dettature con Arianne!</string>
+    <string name="dictate__promo_milestone_time">%s risparmiato con Arianne! 🎉</string>
+    <string name="dictate__promo_milestone_count">%s dettature con Arianne! 🎉</string>
     <string name="dictate__promo_milestone_action">Statistiche</string>
     <string name="dictate__reasoning_effort_title">Sforzo di ragionamento</string>
     <string name="dictate__reasoning_effort_off">Predefinito del fornitore</string>
@@ -1775,7 +1775,7 @@
     <string name="dictate__reasoning_effort_high_summary">Massimo ragionamento, più lento</string>
     <string name="dictate__reasoning_effort_custom">Personalizzato</string>
     <string name="dictate__action_save_audio">Salva audio</string>
-    <string name="dictate__audio_saved">Audio salvato in Downloads/Dictate: %s</string>
+    <string name="dictate__audio_saved">Audio salvato in Download/Arianne</string>
     <string name="dictate__audio_save_failed">Impossibile salvare l\'audio</string>
     <string name="dictate__instant_recording_mode_off">Disattivato</string>
     <string name="dictate__instant_recording_mode_always">Ogni volta che si apre la tastiera</string>
@@ -2207,7 +2207,7 @@
     <string name="dictate__error_no_rewording_model">Scegli un modello di riformulazione per %1$s</string>
     <string name="dictate__model_placeholder_required">obbligatorio: scegli o digita un modello</string>
     <string name="setup__grant_notification_permission__title">Consenti le notifiche</string>
-    <string name="setup__grant_notification_permission__description">Da Android 13 le app devono chiedere prima di mostrare notifiche. Dictate Keyboard ne mostra una mentre il pulsante flottante registra, mentre si scarica un modello vocale e mentre il tuo orologio detta tramite il telefono, e apre un rapporto di arresto anomalo se l’app si blocca. Puoi cambiarlo in qualsiasi momento nelle impostazioni di sistema.</string>
+    <string name="setup__grant_notification_permission__description">Da Android 13 le app devono chiedere prima di mostrare notifiche. Arianne ne mostra una mentre il pulsante flottante registra, mentre si scarica un modello vocale e mentre il tuo orologio detta tramite il telefono, e apre un rapporto di arresto anomalo se l’app si blocca. Puoi cambiarlo in qualsiasi momento nelle impostazioni di sistema.</string>
     <string name="gif__copied_to_clipboard">GIF copiata negli appunti — tieni premuto per incollare</string>
     <string name="gif__insert_failed">Impossibile inserire la GIF</string>
     <string name="quick_action__ime_ui_mode_gif">GIF</string>
@@ -2361,9 +2361,9 @@
     <string name="quick_action__ime_ui_mode_sticker">Adesivo</string>
     <string name="quick_action__ime_ui_mode_sticker__tooltip">Inserisci i tuoi adesivi</string>
     <string name="prefs__media__sticker_add">Aggiungi adesivi</string>
-    <string name="prefs__media__sticker_add__summary">Copia immagini nella cartella. Puoi anche condividere un\'immagine con Dictate da qualsiasi app.</string>
+    <string name="prefs__media__sticker_add__summary">Copia immagini nella cartella. Puoi anche condividere un\'immagine con Arianne da qualsiasi app.</string>
     <string name="prefs__media__sticker_import_whatsapp">Prendi da WhatsApp</string>
-    <string name="prefs__media__sticker_import_whatsapp__summary">Apre il selettore file nella cartella degli adesivi di WhatsApp. Tastiere come quella di Samsung tengono i propri dove nessun\'altra app può leggere: quelli condividili con Dictate.</string>
+    <string name="prefs__media__sticker_import_whatsapp__summary">Apre il selettore file nella cartella degli adesivi di WhatsApp. Tastiere come quella di Samsung tengono i propri dove nessun\'altra app può leggere: quelli condividili con Arianne.</string>
     <string name="sticker__import_share_label">Salva come adesivo</string>
     <string name="sticker__import_added">{n} aggiunti</string>
     <string name="sticker__import_duplicate">{n} già presenti</string>
@@ -2387,7 +2387,7 @@
     <string name="sticker__source_downloads">Download</string>
     <string name="sticker__source_pictures">Immagini</string>
     <string name="sticker__source_dcim">Fotocamera</string>
-    <string name="sticker__source_hint">Sono punti di partenza, non garanzie: se la cartella non c\'è, il selettore si apre come sempre. Le app che tengono per sé i propri adesivi, come la tastiera Samsung, possono solo condividerli con Dictate.</string>
+    <string name="sticker__source_hint">Sono punti di partenza, non garanzie: se la cartella non c\'è, il selettore si apre come sempre. Le app che tengono per sé i propri adesivi, come la tastiera Samsung, possono solo condividerli con Arianne.</string>
     <string name="sticker__import_progress">Copia {done} di {total}</string>
     <string name="sticker__import_cancel">Tocca per fermare. Ciò che è stato copiato resta.</string>
     <string name="sticker__refused_declares_nothing">Questa app non accetta immagini dalla tastiera: copiato negli appunti, tieni premuto per incollare</string>
@@ -2445,9 +2445,9 @@
     <string name="translate__unsupported">La traduzione non è disponibile su questo dispositivo</string>
     <string name="dictate__ptt_copied_to_clipboard">Copiato negli appunti</string>
     <string name="dictate__ptt_copy_failed">Non riesco a copiare il testo dettato</string>
-    <string name="dictate__ptt_mic_permission">Dictate ha bisogno del permesso del microfono per dettare</string>
+    <string name="dictate__ptt_mic_permission">Arianne ha bisogno del permesso del microfono per dettare</string>
     <string name="dictate__ptt_notification_channel">Dettatura push-to-talk</string>
-    <string name="dictate__ptt_notification_recording">Dictate sta registrando</string>
+    <string name="dictate__ptt_notification_recording">Arianne sta registrando</string>
     <string name="dictate__pill_fix_grammar">Correggi grammatica</string>
     <string name="dictate__pill_improve_writing">Migliora scrittura</string>
     <string name="dictate__pill_make_formal">Rendi formale</string>
@@ -2458,7 +2458,7 @@
     <string name="dictate__voice_panel_stop">Tocca per fermare</string>
     <string name="dictate__voice_panel_switch_keyboard">Cambia tastiera</string>
     <string name="dictate__dictionary_title">Dizionario personalizzato</string>
-    <string name="dictate__dictionary_summary">Nomi e termini che Dictate deve scrivere giusti, come BNESIM</string>
+    <string name="dictate__dictionary_summary">Nomi e termini che Arianne deve scrivere giusti, come BNESIM</string>
     <string name="dictate__dictionary_intro">Aggiungi nomi e termini che il riconoscimento vocale sbaglia sempre. Scrivi una parola (BNESIM) o una correzione (bnesin -&gt; BNESIM). Le parole vengono inviate a ogni trascrizione e ai pulsanti di riscrittura, e la grafia viene imposta dopo.</string>
     <string name="dictate__dictionary_add_hint">Parola, oppure sbagliato -&gt; giusto</string>
     <string name="dictate__dictionary_add">Aggiungi</string>
@@ -2544,4 +2544,11 @@
     <string name="arianne__onboarding_step3_title">3. Configura la chiave API</string>
     <string name="arianne__onboarding_step3_body">Inserisci la tua chiave API per trascrizione e riscrittura (BYOK) così Arianne trascrive, corregge e riscrive al volo.</string>
     <string name="arianne__onboarding_step3_btn">Apri Provider</string>
+    <string name="arianne__home_section_voice">Voce e trascrizione</string>
+    <string name="arianne__home_section_pill">Pill e temi</string>
+    <string name="arianne__home_section_actions">Azioni e riscrittura</string>
+    <string name="arianne__home_section_app">Cronologia e app</string>
+    <string name="arianne__home_pill_permission_notice">Attiva il permesso del pill fluttuante per usare Arianne in qualsiasi app. Tocca per configurare.</string>
+    <string name="arianne__home_voice_summary">Provider AI, lingue, registrazione e output</string>
+    <string name="arianne__home_rewording_summary">Prompt AI e libreria della community</string>
 </resources>

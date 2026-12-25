@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.dictate.data.mappings.DictateMappings
 import dev.patrickgold.florisboard.dictate.data.prompts.CustomWordList
+import dev.patrickgold.florisboard.dictate.data.prompts.DictatePromptDefaults
 import dev.patrickgold.florisboard.dictate.dictionary.CustomDictionary
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.jetpref.datastore.model.collectAsState
@@ -248,6 +250,19 @@ fun DictateDictionaryScreen() = FlorisScreen {
         }
 
         PreferenceGroup(title = stringRes(R.string.dictate__dictionary_advanced_group)) {
+            val activeLang by prefs.dictate.activeInputLanguage.collectAsState()
+            PromptSelectionPreference(
+                pref = prefs.dictate.stylePromptSelection,
+                icon = Icons.Default.Spellcheck,
+                title = stringRes(R.string.dictate__style_prompt_title),
+                entries = promptSelectionEntries(),
+                infoTitle = stringRes(R.string.dictate__style_prompt_info_title),
+                infoDescription = stringRes(R.string.dictate__style_prompt_info_description),
+                infoPromptText = DictatePromptDefaults.punctuationPromptFor(activeLang)
+                    ?: stringRes(R.string.dictate__style_prompt_info_none),
+                customPref = prefs.dictate.stylePromptCustom,
+                customPlaceholder = stringRes(R.string.dictate__style_prompt_custom_placeholder),
+            )
             CustomWordsSection(prefs.dictate.customWords)
             Preference(
                 icon = Icons.Default.SwapHoriz,

@@ -87,30 +87,7 @@ fun OtherScreen() = FlorisScreen {
             cacheBytes = withContext(Dispatchers.IO) { AppCache.sizeBytes(context) }
         }
 
-        ListPreference(
-            prefs.other.settingsTheme,
-            icon = Icons.Default.Palette,
-            modifier = Modifier.settingsSearchAnchor("pref__other__settings_theme__label"),
-            title = stringRes(R.string.pref__other__settings_theme__label),
-            entries = enumDisplayEntriesOf(AppTheme::class),
-        )
-        ColorPickerPreference(
-            pref = prefs.other.accentColor,
-            modifier = Modifier.settingsSearchAnchor("pref__other__settings_accent_color__label"),
-            title = stringRes(R.string.pref__other__settings_accent_color__label),
-            defaultValueLabel = stringRes(R.string.action__default),
-            icon = Icons.Default.FormatColorFill,
-            defaultColors = ColorMappings.colors,
-            showAlphaSlider = false,
-            enableAdvancedLayout = true,
-            colorOverride = {
-                if (it.isMaterialYou(context)) {
-                    Color.Unspecified
-                } else {
-                    it
-                }
-            }
-        )
+
         ListPreference(
             prefs.other.settingsLanguage,
             icon = Icons.Default.Language,
@@ -188,12 +165,7 @@ fun OtherScreen() = FlorisScreen {
             },
             enabledIf = { AndroidVersion.ATMOST_API28_P },
         )
-        Preference(
-            icon = ImageVector.vectorResource(R.drawable.ic_keyboard_keys),
-            modifier = Modifier.settingsSearchAnchor("physical_keyboard__title"),
-            title = stringRes(R.string.physical_keyboard__title),
-            onClick = { navController.navigate(Routes.Settings.PhysicalKeyboard) },
-        )
+
         // What the app made and can make again: a shared file on its way through, downloaded GIFs,
         // decoded images (issue #337). Emptied on every cold start anyway, so the row exists for the
         // hours in between — and it says how much there is, because a cleaning button that will not

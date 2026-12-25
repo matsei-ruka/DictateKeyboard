@@ -40,7 +40,7 @@ import org.florisboard.lib.compose.stringRes
 @Composable
 fun DictateWearScreen() = FlorisScreen {
     title = stringRes(R.string.dictate__wear_title)
-    previewFieldVisible = true
+    previewFieldVisible = false
     iconSpaceReserved = true
 
     val prefs by FlorisPreferenceStore
