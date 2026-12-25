@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
@@ -344,6 +345,13 @@ fun HomeScreen() = FlorisScreen {
 
         // Section 3: Rewrite & actions
         ArianneSectionHeader(stringRes(R.string.arianne__home_section_actions))
+        ArianneSwitchRow(
+            pref = prefs.dictate.screenContextEnabled,
+            icon = Icons.Default.Visibility,
+            title = stringRes(R.string.arianne__screen_context_title),
+            summaryOn = stringRes(R.string.arianne__screen_context_summary),
+            summaryOff = stringRes(R.string.arianne__screen_context_summary),
+        )
         AriannePreferenceRow(
             icon = Icons.Default.AutoAwesome,
             title = stringRes(R.string.dictate__rewording_title),

@@ -40,6 +40,7 @@ import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.DictateController
+import dev.patrickgold.florisboard.dictate.arianne.ScreenCaptureResult
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -1597,5 +1598,49 @@ class DictateAccessibilityService : AccessibilityService() {
 
         /** Remove the live preview entirely (recording cancelled). */
         fun clearPreview() { instance?.clearPreviewOnFocused() }
+
+        private const val SCREEN_SNAPSHOT_TTL_MS = 10_000L
+
+        @Volatile
+        private var cachedScreenSnapshot: ScreenCaptureResult? = null
+
+        @Volatile
+        private var cachedScreenSnapshotAtMs: Long = 0L
+
+        /**
+         * Captures visible text from the active app window underneath the pill strictly on-demand
+         * and caches it briefly so opening the long-press menu does not lose the underlying window.
+         */
+        fun snapshotScreenContext(): ScreenCaptureResult {
+            val svc = instance ?: return ScreenCaptureResult.Empty
+            val result = runCatching { ScreenContextReader.capture(svc) }
+                .getOrDefault(ScreenCaptureResult.Empty)
+            cachedScreenSnapshot = result
+            cachedScreenSnapshotAtMs = SystemClock.elapsedRealtime()
+            return result
+        }
+
+        /**
+         * Returns the pre-menu snapshot if it is still fresh (within [SCREEN_SNAPSHOT_TTL_MS]),
+         * otherwise captures fresh on-demand.
+         */
+        fun latestOrFreshScreenContext(consume: Boolean = true): ScreenCaptureResult {
+            val cached = cachedScreenSnapshot
+            val age = SystemClock.elapsedRealtime() - cachedScreenSnapshotAtMs
+            if (cached != null && age in 0..SCREEN_SNAPSHOT_TTL_MS && cached !is ScreenCaptureResult.Empty) {
+                if (consume) {
+                    cachedScreenSnapshot = null
+                    cachedScreenSnapshotAtMs = 0L
+                }
+                return cached
+            }
+            if (consume) {
+                cachedScreenSnapshot = null
+                cachedScreenSnapshotAtMs = 0L
+            }
+            val svc = instance ?: return ScreenCaptureResult.Empty
+            return runCatching { ScreenContextReader.capture(svc) }
+                .getOrDefault(ScreenCaptureResult.Empty)
+        }
     }
 }

@@ -41,6 +41,7 @@ object SettingsSearchIndex {
         // Arianne screens
         SettingsSearchEntry(R.string.arianne__pill_themes_title, R.string.arianne__pill_themes_title, Routes.Settings.AriannePillThemes),
         SettingsSearchEntry(R.string.arianne__history_title, R.string.arianne__history_title, Routes.Settings.ArianneHistory),
+        SettingsSearchEntry(R.string.arianne__screen_context_title, R.string.arianne__home_section_actions, Routes.Settings.Home),
         SettingsSearchEntry(R.string.arianne__app_tone_title, R.string.arianne__app_tone_title, Routes.Settings.ArianneAppTone),
         SettingsSearchEntry(R.string.arianne__pill_actions_title, R.string.arianne__pill_actions_title, Routes.Settings.AriannePillActions),
         SettingsSearchEntry(R.string.arianne__snippets_title, R.string.arianne__snippets_title, Routes.Settings.ArianneSnippets),

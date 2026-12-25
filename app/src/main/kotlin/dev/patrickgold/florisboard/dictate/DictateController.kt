@@ -52,6 +52,9 @@ import dev.patrickgold.florisboard.dictate.arianne.AriannePrefs
 import dev.patrickgold.florisboard.dictate.arianne.AppToneRules
 import dev.patrickgold.florisboard.dictate.arianne.PillQuickActionItem
 import dev.patrickgold.florisboard.dictate.arianne.PillQuickActions
+import dev.patrickgold.florisboard.dictate.arianne.ScreenCaptureResult
+import dev.patrickgold.florisboard.dictate.arianne.ScreenContext
+import dev.patrickgold.florisboard.dictate.arianne.ScreenPromptBuilder
 import dev.patrickgold.florisboard.dictate.arianne.VoiceSnippets
 import dev.patrickgold.florisboard.editorInstance
 import java.util.UUID
@@ -557,6 +560,8 @@ object DictateController {
 
     /** When true, the next finished recording is fed to the rewording model instead of committed. */
     private var livePromptArmed = false
+    @Volatile
+    private var pendingLiveScreenContext: ScreenContext? = null
 
     /**
      * The first rewording failure this dictation swallowed, reported once the text has landed (#284).
@@ -1487,6 +1492,7 @@ object DictateController {
         unregisterScreenOffReceiver()
         cleanupAudioRouting()
         livePromptArmed = false
+        pendingLiveScreenContext = null
         _livePromptActive.value = false
         _pendingPrompts.value = emptyList()
         // Cancelling a continued recording also throws away the carried-over interrupted segment.
@@ -2602,7 +2608,31 @@ object DictateController {
             // after the stop is what UiState.Rewording is for, and the Smartbar already says it.
             _state.value = UiState.Rewording(appContext.getString(R.string.dictate__status_rewording))
             val selection = sink(appContext).selectedText().takeIf { it.isNotEmpty() }
-            requestReword(spokenCommand ?: text, selection)
+            val screenCtx = pendingLiveScreenContext
+            pendingLiveScreenContext = null
+            if (screenCtx != null && prefs.dictate.screenContextEnabled.get()) {
+                val terms = customWordList(prefs)
+                val toneHint = AppToneRules.promptHint(
+                    AppToneRules.resolveTone(
+                        packageName = screenCtx.packageName,
+                        enabled = prefs.dictate.arianneAppToneEnabled.get(),
+                        userRules = AriannePrefs.loadAppToneRules(prefs),
+                    ),
+                )
+                val prompt = ScreenPromptBuilder.buildScreenAwareLivePrompt(
+                    spokenInstruction = spokenCommand ?: text,
+                    screenContext = screenCtx,
+                    selection = selection,
+                    systemPrompt = systemPrompt(),
+                    customTerms = terms,
+                    toneHint = toneHint,
+                )
+                ScreenPromptBuilder.cleanReplyOutput(
+                    DictatePromptDefaults.stripTextTags(requestRewordRaw(prompt)),
+                )
+            } else {
+                requestReword(spokenCommand ?: text, selection)
+            }
         } else {
             // Normal dictation: auto-formatting + auto-apply prompts, then the prompts the user queued by
             // tapping the prompt row while recording, in tap order; then commit. [alreadyFormatted] skips
@@ -5208,8 +5238,134 @@ object DictateController {
                 // Latch where the reworded result goes — the keyboard editor, or the accessibility-injected
                 // field for the floating button's freeform voice command (issue #230). Same as onMicClick.
                 outputTarget = target
+                pendingLiveScreenContext = if (prefs.dictate.screenContextEnabled.get()) {
+                    (DictateAccessibilityService.latestOrFreshScreenContext(consume = true) as? ScreenCaptureResult.Captured)?.context
+                } else {
+                    null
+                }
                 livePromptArmed = true
                 startRecording(context)
+            }
+        }
+    }
+
+    /**
+     * One-tap **Draft reply** from the floating pill's long-press menu: reads the visible messages
+     * or email underneath the pill strictly on-demand, asks the configured LLM to draft a natural
+     * ready-to-send reply in the conversation's language and tone, and injects it into the focused
+     * field (or copies it to the clipboard if no editable field is focused).
+     */
+    fun draftReply(context: Context, target: OutputTarget = OutputTarget.OVERLAY) {
+        if (_state.value !is UiState.Idle && _state.value !is UiState.Error &&
+            _state.value !is UiState.Promo
+        ) {
+            return
+        }
+        val appContext = context.applicationContext
+        if (!prefs.dictate.screenContextEnabled.get()) {
+            Toast.makeText(
+                appContext,
+                appContext.getString(R.string.arianne__screen_context_disabled_toast),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        val capture = DictateAccessibilityService.latestOrFreshScreenContext(consume = true)
+        val screenCtx = when (capture) {
+            is ScreenCaptureResult.Blocked -> {
+                Toast.makeText(
+                    appContext,
+                    appContext.getString(R.string.arianne__screen_context_blocked_toast),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return
+            }
+            is ScreenCaptureResult.Empty -> {
+                Toast.makeText(
+                    appContext,
+                    appContext.getString(R.string.arianne__screen_context_empty_toast),
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return
+            }
+            is ScreenCaptureResult.Captured -> capture.context
+        }
+
+        currentRewordingBlocker()?.let { blocker ->
+            _state.value = UiState.Error(
+                message = rewordingBlockedMessage(appContext, blocker),
+                kind = if (blocker == RewordingBlocker.NO_KEY) {
+                    DictateApiException.Kind.INVALID_API_KEY
+                } else {
+                    DictateApiException.Kind.UNKNOWN
+                },
+                action = ErrorAction.OPEN_SETTINGS,
+            )
+            return
+        }
+
+        warmUpRewordingServer()
+        outputTarget = target
+        val sink = sink(appContext)
+        _state.value = UiState.Rewording(appContext.getString(R.string.arianne__status_drafting_reply))
+        rewordJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val terms = customWordList(prefs)
+                val toneHint = AppToneRules.promptHint(
+                    AppToneRules.resolveTone(
+                        packageName = screenCtx.packageName,
+                        enabled = prefs.dictate.arianneAppToneEnabled.get(),
+                        userRules = AriannePrefs.loadAppToneRules(prefs),
+                    ),
+                )
+                val prompt = ScreenPromptBuilder.buildDraftReplyPrompt(
+                    screenContext = screenCtx,
+                    customTerms = terms,
+                    toneHint = toneHint,
+                    extraSystemPrompt = systemPrompt(),
+                )
+                val rawReply = DictatePromptDefaults.stripTextTags(requestRewordRaw(prompt))
+                val reply = CustomDictionary.normalizeCasing(
+                    ScreenPromptBuilder.cleanReplyOutput(rawReply),
+                    terms,
+                )
+                if (reply.isBlank()) {
+                    _state.value = UiState.Idle
+                    return@launch
+                }
+                val committed = writeToSink(sink, reply)
+                if (!committed) {
+                    val cm = appContext.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("Arianne", reply))
+                    Toast.makeText(
+                        appContext,
+                        appContext.getString(R.string.arianne__draft_reply_copied_toast),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                AriannePrefs.appendHistory(
+                    prefs,
+                    ArianneHistoryItem(
+                        id = UUID.randomUUID().toString(),
+                        timestampMs = System.currentTimeMillis(),
+                        packageName = screenCtx.packageName,
+                        rawTranscript = appContext.getString(R.string.arianne__menu_draft_reply),
+                        finalText = reply,
+                    ),
+                )
+                _state.value = UiState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: DictateApiException) {
+                _state.value = apiError(e, appContext, canResend = false, stage = Stage.REWORDING)
+            } catch (t: Throwable) {
+                _state.value = UiState.Error(
+                    message = appContext.getString(R.string.dictate__error_rewording_failed),
+                    kind = DictateApiException.Kind.UNKNOWN,
+                    detail = t.message?.takeIf { it.isNotBlank() },
+                )
+            } finally {
+                rewordJob = null
             }
         }
     }

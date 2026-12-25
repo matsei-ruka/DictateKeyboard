@@ -1131,6 +1131,11 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
 
     private fun showPromptMenu() {
         if (menuAdded) return
+        // Snapshot the underlying app window BEFORE adding the menu scrim, so Draft Reply and
+        // screen-aware Live Prompt always see the exact chat/email underneath.
+        if (prefs.dictate.screenContextEnabled.get()) {
+            DictateAccessibilityService.snapshotScreenContext()
+        }
         scope.launch {
             val prompts = withContext(Dispatchers.IO) {
                 runCatching { PromptsDatabaseHelper.getInstance(context).getAll() }.getOrDefault(emptyList())
@@ -1205,6 +1210,14 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             startingDictation {
                 DictateController.startLivePrompt(context, DictateController.OutputTarget.OVERLAY)
             }
+        }
+        entries += AriannePromptMenuUi.Entry.Row(
+            label = context.getString(R.string.arianne__menu_draft_reply),
+            glyph = AriannePromptMenuUi.Glyph.REPLY,
+            signature = true,
+        ) {
+            hidePromptMenu()
+            DictateController.draftReply(context, DictateController.OutputTarget.OVERLAY)
         }
         prompts.forEach { prompt ->
             entries += AriannePromptMenuUi.Entry.Row(

@@ -2994,4 +2994,12 @@
     <string name="arianne__home_pill_permission_notice">Enable the floating pill permission to use Arianne in any app. Tap to set up.</string>
     <string name="arianne__home_voice_summary">AI providers, languages, recording and output</string>
     <string name="arianne__home_rewording_summary">AI prompts and community prompt library</string>
+    <string name="arianne__menu_draft_reply">Draft reply</string>
+    <string name="arianne__status_drafting_reply">Drafting reply…</string>
+    <string name="arianne__screen_context_title">Screen context</string>
+    <string name="arianne__screen_context_summary">Reads visible text only when you tap Draft reply or Live prompt — never in background, and skips passwords and password managers.</string>
+    <string name="arianne__screen_context_disabled_toast">Enable Screen context in Arianne settings to use Draft reply</string>
+    <string name="arianne__screen_context_blocked_toast">Screen reading is disabled in this app for privacy</string>
+    <string name="arianne__screen_context_empty_toast">Nothing readable on screen to reply to</string>
+    <string name="arianne__draft_reply_copied_toast">Draft reply copied to clipboard</string>
 </resources>

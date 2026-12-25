@@ -2551,4 +2551,12 @@
     <string name="arianne__home_pill_permission_notice">Attiva il permesso del pill fluttuante per usare Arianne in qualsiasi app. Tocca per configurare.</string>
     <string name="arianne__home_voice_summary">Provider AI, lingue, registrazione e output</string>
     <string name="arianne__home_rewording_summary">Prompt AI e libreria della community</string>
+    <string name="arianne__menu_draft_reply">Risposta rapida</string>
+    <string name="arianne__status_drafting_reply">Preparo la risposta…</string>
+    <string name="arianne__screen_context_title">Contesto schermo</string>
+    <string name="arianne__screen_context_summary">Legge il testo visibile solo quando tocchi Risposta rapida o Live prompt — mai in background, saltando password e password manager.</string>
+    <string name="arianne__screen_context_disabled_toast">Attiva Contesto schermo nelle impostazioni di Arianne per usare Risposta rapida</string>
+    <string name="arianne__screen_context_blocked_toast">Lettura schermo disattivata in questa app per privacy</string>
+    <string name="arianne__screen_context_empty_toast">Nessun testo leggibile sullo schermo a cui rispondere</string>
+    <string name="arianne__draft_reply_copied_toast">Risposta rapida copiata negli appunti</string>
 </resources>

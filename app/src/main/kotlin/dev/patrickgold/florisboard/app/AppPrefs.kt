@@ -1180,6 +1180,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "arianne__onboarding_done",
             default = false,
         )
+        val screenContextEnabled = boolean(
+            key = "arianne__screen_context_enabled",
+            default = true,
+        )
     }
 
     /**

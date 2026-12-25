@@ -49,6 +49,7 @@ internal object AriannePromptMenuUi {
     /** One line icon of the menu. */
     enum class Glyph(@DrawableRes val res: Int) {
         LIVE(R.drawable.ic_arianne_menu_live),
+        REPLY(R.drawable.ic_arianne_menu_reply),
         GRAMMAR(R.drawable.ic_arianne_menu_grammar),
         WRITING(R.drawable.ic_arianne_menu_writing),
         FORMAL(R.drawable.ic_arianne_menu_formal),
