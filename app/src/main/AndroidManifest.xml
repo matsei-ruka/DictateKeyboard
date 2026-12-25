@@ -215,6 +215,7 @@
              the selected voice input method for their mic key. Enable + select this to route them to Dictate. -->
         <service
             android:name="dev.patrickgold.florisboard.dictate.recognition.DictateVoiceInputMethodService"
+            android:enabled="false"
             android:exported="true"
             android:label="@string/dictate__voice_ime_label"
             android:permission="android.permission.BIND_INPUT_METHOD">

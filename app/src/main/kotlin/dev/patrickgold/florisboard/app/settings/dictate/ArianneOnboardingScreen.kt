@@ -100,6 +100,7 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                     drawIntoCanvas { c ->
                         ArianneEmblemCanvas.draw(
                             canvas = c.nativeCanvas,
+                            context = context,
                             theme = AriannePillTheme.VALENTINO_CRIMSON,
                             width = size.width,
                             height = size.height,
@@ -178,13 +179,7 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                                 color = Color(0xFF44403C),
                             )
                             OutlinedButton(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                },
+                                onClick = { navController.navigate(Routes.Settings.DictateProviders) },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(stringRes(R.string.arianne__onboarding_step2_btn))
@@ -203,7 +198,13 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                                 color = Color(0xFF44403C),
                             )
                             OutlinedButton(
-                                onClick = { navController.navigate(Routes.Settings.DictateProviders) },
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                        )
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(stringRes(R.string.arianne__onboarding_step3_btn))

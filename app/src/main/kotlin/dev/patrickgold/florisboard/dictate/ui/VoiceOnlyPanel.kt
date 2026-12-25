@@ -200,6 +200,7 @@ fun VoiceOnlyPanel() {
                     drawIntoCanvas { c ->
                         ArianneEmblemCanvas.draw(
                             canvas = c.nativeCanvas,
+                            context = context,
                             theme = theme,
                             width = size.width,
                             height = size.height,

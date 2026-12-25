@@ -2977,14 +2977,14 @@
     <string name="arianne__onboarding_tagline">Your Italian voice secretary. Floating pill, instant polish, zero clutter.</string>
     <string name="arianne__onboarding_skip">Skip</string>
     <string name="arianne__onboarding_next">Next</string>
-    <string name="arianne__onboarding_finish">Start using Arianne</string>
+    <string name="arianne__onboarding_finish">Finish / Skip</string>
     <string name="arianne__onboarding_step1_title">1. Enable Floating Pill</string>
     <string name="arianne__onboarding_step1_body">Grant Arianne accessibility / overlay permission so her Valentino Crimson pill floats beside any text field.</string>
     <string name="arianne__onboarding_step1_btn">Open Floating Pill settings</string>
-    <string name="arianne__onboarding_step2_title">2. Voice IME or Hardware PTT</string>
-    <string name="arianne__onboarding_step2_body">Optionally enable Arianne as a voice input method, or use her pill and Func1 push-to-talk key directly.</string>
-    <string name="arianne__onboarding_step2_btn">Open keyboard settings</string>
-    <string name="arianne__onboarding_step3_title">3. Add API Key</string>
-    <string name="arianne__onboarding_step3_body">Connect your transcription and rewording provider key (BYOK) so Arianne can transcribe, auto-correct, and rewrite.</string>
-    <string name="arianne__onboarding_step3_btn">Open Providers</string>
+    <string name="arianne__onboarding_step2_title">2. Connect your API key</string>
+    <string name="arianne__onboarding_step2_body">Connect your transcription and rewording provider key so Arianne can transcribe, auto-correct, and rewrite.</string>
+    <string name="arianne__onboarding_step2_btn">Open Providers</string>
+    <string name="arianne__onboarding_step3_title">3. Voice keyboard (optional)</string>
+    <string name="arianne__onboarding_step3_body">Optional: enable Arianne\'s voice-only keyboard if you also want it in your keyboard switcher. You can skip this if you only use the floating pill or Func1 push-to-talk.</string>
+    <string name="arianne__onboarding_step3_btn">Open keyboard settings</string>
 </resources>

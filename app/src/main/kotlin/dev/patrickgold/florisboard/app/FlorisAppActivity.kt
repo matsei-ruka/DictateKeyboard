@@ -200,9 +200,9 @@ class FlorisAppActivity : ComponentActivity() {
         // The NavHost start destination is captured once: recomputing it when isImeSetUp later flips
         // would rebuild the graph and reset the back stack (which is why finishing setup used to drop
         // any onward navigation). Completing setup navigates explicitly instead.
-        val startDestination = remember {
-            if (isImeSetUp) Routes.Settings.Home::class else Routes.Setup.Screen::class
-        }
+        // Arianne never opens the legacy FlorisBoard setup wizard. First launch lands on Home,
+        // which opens the branded 3-step Arianne onboarding until it is finished or skipped.
+        val startDestination = remember { Routes.Settings.Home::class }
 
         // After the onboarding's optional floating-button step finishes setup, jump on to the
         // floating-button settings so the user lands exactly where the step pointed them. One-shot.

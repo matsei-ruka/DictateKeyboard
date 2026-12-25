@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -46,6 +47,8 @@ import org.florisboard.lib.compose.stringRes
 
 @Composable
 fun AriannePillThemesScreen() = FlorisScreen {
+    val artworkContext = LocalContext.current
+
     title = stringRes(R.string.arianne__pill_themes_title)
     previewFieldVisible = false
     iconSpaceReserved = false
@@ -126,6 +129,7 @@ fun AriannePillThemesScreen() = FlorisScreen {
                                 drawIntoCanvas { c ->
                                     ArianneEmblemCanvas.draw(
                                         canvas = c.nativeCanvas,
+                                        context = artworkContext,
                                         theme = theme,
                                         width = size.width,
                                         height = size.height,

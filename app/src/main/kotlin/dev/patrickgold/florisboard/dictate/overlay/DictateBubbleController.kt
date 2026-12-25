@@ -2402,7 +2402,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
     ) : BubbleSkin {
         private val pillHeight = sdp(52)
         private val idleWidth = sdp(58)
-        private val expandedWidth = sdp(186)
+        private val expandedWidth = sdp(248)
         private val emblemSize = sdp(40)
 
         private var isExpanded = false
@@ -2599,6 +2599,7 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
                 super.onDraw(canvas)
                 ArianneEmblemCanvas.draw(
                     canvas = canvas,
+                    context = context,
                     theme = theme,
                     width = width.toFloat(),
                     height = height.toFloat(),
@@ -2627,28 +2628,30 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = if (theme.isRetroKeycap) Typeface.MONOSPACE else Typeface.DEFAULT_BOLD
             maxLines = 1
+            ellipsize = null
+            includeFontPadding = false
             visibility = View.GONE
         }
 
         private val contentRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(sdp(9), sdp(5), sdp(12), sdp(5))
+            setPaddingRelative(sdp(9), sdp(5), sdp(12), sdp(5))
             addView(emblemView, LinearLayout.LayoutParams(emblemSize, emblemSize))
             addView(
                 waveView,
-                LinearLayout.LayoutParams(sdp(76), sdp(28)).apply { leftMargin = sdp(6) },
+                LinearLayout.LayoutParams(sdp(76), sdp(28)).apply { marginStart = sdp(6) },
             )
             addView(
                 timerLabel,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    leftMargin = sdp(7)
+                    marginStart = sdp(7)
                 },
             )
             addView(
                 statusLabel,
                 LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    leftMargin = sdp(8)
+                    marginStart = sdp(8)
                 },
             )
         }
@@ -2659,13 +2662,38 @@ class DictateBubbleController(private val service: DictateAccessibilityService) 
             addView(contentRow, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
 
+        /** Which wall the pill is parked at. Null until the controller tells the skin. */
+        private var anchoredRight: Boolean? = null
+
         override val root: FrameLayout = FrameLayout(context).apply {
             val totalW = expandedWidth + canvasOverhang
+            clipChildren = false
+            clipToPadding = false
             addView(
                 pillContainer,
                 FrameLayout.LayoutParams(idleWidth, pillHeight, Gravity.CENTER),
             )
             layoutParams = android.view.ViewGroup.LayoutParams(totalW, pillHeight)
+        }
+
+        /**
+         * Pin the pill to the wall it is docked on, so expanding grows inward.
+         * Right edge: the pill's right edge stays on the wall and the row opens to the left.
+         * Left edge: the pill's left edge stays on the wall and the row opens to the right.
+         * The canvas is symmetric about the idle button (see [canvasOverhang]), so the idle
+         * button does not move when the side changes.
+         */
+        @SuppressLint("RtlHardcoded")
+        override fun onAnchorSideChanged(onRight: Boolean) {
+            if (anchoredRight == onRight) return
+            anchoredRight = onRight
+            contentRow.layoutDirection = if (onRight) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+            pillContainer.layoutParams = (pillContainer.layoutParams as FrameLayout.LayoutParams).apply {
+                gravity = (if (onRight) Gravity.RIGHT else Gravity.LEFT) or Gravity.CENTER_VERTICAL
+                leftMargin = if (onRight) 0 else canvasOverhang
+                rightMargin = if (onRight) canvasOverhang else 0
+            }
+            pillContainer.requestLayout()
         }
 
         private fun startLoopAnimator() {
