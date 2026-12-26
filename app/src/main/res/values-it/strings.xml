@@ -2485,4 +2485,15 @@
     <string name="arianne__screen_context_blocked_toast">Lettura schermo disattivata in questa app per privacy</string>
     <string name="arianne__screen_context_empty_toast">Nessun testo leggibile sullo schermo a cui rispondere</string>
     <string name="arianne__draft_reply_copied_toast">Risposta rapida copiata negli appunti</string>
+    <string name="arianne__voice_kb_keyboard">Tastiera</string>
+    <string name="arianne__voice_kb_keyboard_pick">Scegli tastiera</string>
+    <string name="arianne__voice_kb_backspace">Cancella</string>
+    <string name="arianne__voice_kb_enter">Invio</string>
+    <string name="arianne__voice_kb_send">Invia</string>
+    <string name="arianne__voice_kb_settings">Impostazioni di Arianne</string>
+    <string name="arianne__voice_kb_language">Lingua di dettatura</string>
+    <string name="arianne__voice_kb_lang_auto">Auto</string>
+    <string name="arianne__voice_kb_cancel">Annulla registrazione</string>
+    <string name="arianne__voice_kb_listening">Ti ascolto…</string>
+    <string name="arianne__voice_kb_listening_live">Dimmi la tua istruzione…</string>
 </resources>

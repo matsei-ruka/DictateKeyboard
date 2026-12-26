@@ -417,6 +417,7 @@ class FlorisImeService : LifecycleInputMethodService() {
         flogInfo { "restarting=$restarting info=${info?.debugSummarize()}" }
         super.onStartInputView(info, restarting)
         dev.patrickgold.florisboard.dictate.update.UpdateScheduler.maybeCheck(this)
+        dev.patrickgold.florisboard.dictate.ui.VoiceOnly.onInputViewStarted()
         if (info == null) return
         val editorInfo = FlorisEditorInfo.wrap(info)
         activeState.batchEdit {

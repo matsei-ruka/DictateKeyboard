@@ -2927,4 +2927,15 @@
     <string name="arianne__screen_context_blocked_toast">Screen reading is disabled in this app for privacy</string>
     <string name="arianne__screen_context_empty_toast">Nothing readable on screen to reply to</string>
     <string name="arianne__draft_reply_copied_toast">Draft reply copied to clipboard</string>
+    <string name="arianne__voice_kb_keyboard">Keyboard</string>
+    <string name="arianne__voice_kb_keyboard_pick">Choose keyboard</string>
+    <string name="arianne__voice_kb_backspace">Backspace</string>
+    <string name="arianne__voice_kb_enter">Enter</string>
+    <string name="arianne__voice_kb_send">Send</string>
+    <string name="arianne__voice_kb_settings">Arianne settings</string>
+    <string name="arianne__voice_kb_language">Dictation language</string>
+    <string name="arianne__voice_kb_lang_auto">Auto</string>
+    <string name="arianne__voice_kb_cancel">Cancel recording</string>
+    <string name="arianne__voice_kb_listening">Listening…</string>
+    <string name="arianne__voice_kb_listening_live">Listening for your instruction…</string>
 </resources>

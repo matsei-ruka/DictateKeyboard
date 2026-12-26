@@ -17,4 +17,11 @@ package dev.patrickgold.florisboard.dictate.ui
  */
 object VoiceOnly {
     const val ENABLED = true
+
+    /** Bumped every time the keyboard view starts, so the voice keyboard re-reads its saved prompts. */
+    val shownTick = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+    fun onInputViewStarted() {
+        shownTick.value += 1
+    }
 }
