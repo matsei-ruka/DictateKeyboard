@@ -72,7 +72,6 @@ import dev.patrickgold.florisboard.app.settings.dictate.AriannePillActionsScreen
 import dev.patrickgold.florisboard.app.settings.dictate.AriannePillThemesScreen
 import dev.patrickgold.florisboard.app.settings.dictate.ArianneSnippetsScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateMappingsScreen
-import dev.patrickgold.florisboard.app.settings.dictate.DictateCloudScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateAddProviderScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateProvidersScreen
 import dev.patrickgold.florisboard.app.settings.dictate.DictateProxyScreen
@@ -197,10 +196,6 @@ object Routes {
         @Serializable
         @Deeplink("settings/arianne/onboarding")
         object ArianneOnboarding
-
-        @Serializable
-        @Deeplink("settings/dictate/cloud")
-        object DictateCloud
 
         @Serializable
         @Deeplink("settings/dictate/proxy")
@@ -463,7 +458,6 @@ object Routes {
             composableWithDeepLink(Settings.AriannePillActions::class) { AriannePillActionsScreen() }
             composableWithDeepLink(Settings.ArianneSnippets::class) { ArianneSnippetsScreen() }
             composableWithDeepLink(Settings.ArianneOnboarding::class) { ArianneOnboardingScreen() }
-            composableWithDeepLink(Settings.DictateCloud::class) { DictateCloudScreen() }
             composableWithDeepLink(Settings.DictateProxy::class) { DictateProxyScreen() }
             composableWithDeepLink(Settings.DictateWear::class) { DictateWearScreen() }
             composableWithDeepLink(Settings.DictateRewording::class) { DictateRewordingScreen() }

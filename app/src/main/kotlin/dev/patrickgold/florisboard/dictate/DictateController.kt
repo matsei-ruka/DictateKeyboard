@@ -1174,9 +1174,10 @@ object DictateController {
      * place in whatever was being written. Same new-task launch as [openProviderSettings].
      */
     fun openCloudSettings(context: Context) {
+        // The Dictate Cloud credit screen is gone; send the user to the Arianne provider settings instead.
         runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse("ui://florisboard/settings/dictate/cloud"))
+                Intent(Intent.ACTION_VIEW, Uri.parse("ui://florisboard/settings/dictate/providers"))
                     .addCategory(Intent.CATEGORY_BROWSABLE)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
@@ -1360,7 +1361,7 @@ object DictateController {
         ).joinToString("\n\n").takeIf { it.isNotBlank() }
         return UiState.Error(
             message = when {
-                outOfCredit -> context.getString(R.string.dictate__error_out_of_credit)
+                outOfCredit -> context.getString(R.string.dictate__error_quota_exceeded)
                 retired != null -> retired.first
                 hint -> context.getString(R.string.dictate__error_try_on_device)
                 onDevice && e.kind == DictateApiException.Kind.TIMEOUT ->
@@ -4866,8 +4867,8 @@ object DictateController {
         if (maybePromptSayova()) return
         val total = prefs.dictate.totalAudioSeconds.get()
         val kind = when {
-            total > DONATE_THRESHOLD_SECONDS && !prefs.dictate.hasDonated.get() -> PromoKind.DONATE
-            total > RATE_THRESHOLD_SECONDS && total <= DONATE_THRESHOLD_SECONDS && !prefs.dictate.hasRated.get() -> PromoKind.RATE
+            // The old donation nudge (PayPal to the previous Dictate developer) is gone from Arianne.
+            total > RATE_THRESHOLD_SECONDS && !prefs.dictate.hasRated.get() -> PromoKind.RATE
             else -> return
         }
         _state.value = UiState.Promo(kind)
@@ -4956,6 +4957,8 @@ object DictateController {
      * keyboard wait on the network. Running out entirely is caught anyway, by the 402 that follows.
      */
     private fun maybeWarnLowCredit(): Boolean {
+        // The previous Dictate Cloud credit is no longer offered in Arianne: never nudge to top it up.
+        return false
         if (prefs.dictate.transcriptionProviderId.get() != ProviderRegistry.CLOUD.id) return false
         val account = prefs.dictate.providerAccounts.get().getOrEmpty(ProviderRegistry.CLOUD.id)
         if (!account.hasWallet) return false
@@ -5006,6 +5009,8 @@ object DictateController {
      */
     fun maybePromptChangelog(context: Context) {
         if (_state.value !is UiState.Idle) return
+        // Arianne never shows the legacy Dictate changelog dialog, so its keyboard nudge is off too.
+        return
         if (!DEBUG_FORCE_CHANGELOG_NUDGE) {
             if (!AppVersionUtils.shouldShowChangelog(context, prefs)) return
             if (prefs.dictate.changelogNudgeVersion.get() == BuildConfig.VERSION_NAME) return
@@ -5024,7 +5029,7 @@ object DictateController {
             val intent = when (kind) {
                 PromoKind.RATE -> Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://play.google.com/store/apps/details?id=net.devemperor.dictate"))
-                PromoKind.DONATE -> Intent(Intent.ACTION_VIEW, Uri.parse("https://paypal.me/DevEmperor"))
+                PromoKind.DONATE -> null
                 PromoKind.CHANGELOG -> Intent(context, FlorisAppActivity::class.java)
                 PromoKind.MILESTONE -> Intent(
                     Intent.ACTION_VIEW,
@@ -5032,12 +5037,7 @@ object DictateController {
                     context,
                     FlorisAppActivity::class.java,
                 ).addCategory(Intent.CATEGORY_BROWSABLE)
-                PromoKind.LOW_CREDIT -> Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("ui://florisboard/settings/dictate/cloud"),
-                    context,
-                    FlorisAppActivity::class.java,
-                ).addCategory(Intent.CATEGORY_BROWSABLE)
+                PromoKind.LOW_CREDIT -> null
                 PromoKind.SAYOVA -> Intent(
                     Intent.ACTION_VIEW,
                     Uri.parse("ui://florisboard/settings/about/more-apps"),
@@ -5053,7 +5053,7 @@ object DictateController {
                     FlorisAppActivity::class.java,
                 ).addCategory(Intent.CATEGORY_BROWSABLE)
             }
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (intent != null) context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         markPromoDone(kind)
         _state.value = UiState.Idle
@@ -6092,7 +6092,7 @@ object DictateController {
     private fun missingCredentialError(context: Context, account: ProviderAccount): UiState.Error =
         if (account.providerId == ProviderRegistry.CLOUD.id) {
             UiState.Error(
-                message = context.getString(R.string.dictate__error_cloud_no_account),
+                message = context.getString(R.string.dictate__error_no_api_key),
                 kind = DictateApiException.Kind.INVALID_API_KEY,
                 action = ErrorAction.TOP_UP,
             )

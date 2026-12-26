@@ -277,29 +277,7 @@ fun DictateProvidersScreen() = FlorisScreen {
                 } else {
                     null
                 }
-            val cloudAccount = accounts.getOrEmpty(ProviderRegistry.CLOUD.id)
-            val cloudNoCredit = stringRes(R.string.dictate__cloud_row_summary_none)
-            val cloudBalance = stringRes(
-                R.string.dictate__cloud_row_summary_balance,
-                "minutes" to (cloudAccount.balanceSeconds.coerceAtLeast(0) / 60).toString(),
-            )
-
             orderedPresets.forEach { preset ->
-                // Dictate Cloud has no API key to type in — it has a balance, packs and a recovery
-                // code — so its row opens its own screen instead of the credential editor.
-                if (preset.id == ProviderRegistry.CLOUD.id) {
-                    Preference(
-                        // The service's own mark, like every other provider in this list — a
-                        // generic cloud here is what the app uses for "an endpoint with no logo".
-                        icon = providerIcon(preset.id),
-                        modifier = Modifier.settingsSearchAnchor("dictate__cloud_title"),
-                        title = preset.displayName,
-                        summary = if (cloudAccount.hasWallet) cloudBalance else cloudNoCredit,
-                        trailing = roles(preset.id),
-                        onClick = { navController.navigate(Routes.Settings.DictateCloud) },
-                    )
-                    return@forEach
-                }
                 val account = accounts[preset.id]
                 Preference(
                     icon = providerIcon(preset.id),

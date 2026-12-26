@@ -10,18 +10,12 @@
 
 package dev.patrickgold.florisboard.dictate.cloud
 
-import android.app.Activity
-import android.content.Context
-import com.android.billingclient.api.BillingClient.BillingResponseCode
-import com.android.billingclient.api.Purchase
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.provider.ProviderAccount
 import dev.patrickgold.florisboard.dictate.provider.ProviderRegistry
 import dev.patrickgold.florisboard.lib.devtools.flogError
 import dev.patrickgold.florisboard.lib.devtools.flogInfo
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.withContext
 import kotlin.math.floor
 
 /**
@@ -187,129 +181,6 @@ object DictateCloud {
         activate()
     }
 
-    /** What Play has on offer, with local prices. */
-    suspend fun shop(context: Context): Shop {
-        val billing = DictateCloudBilling(context)
-        try {
-            val connection = billing.connect()
-            if (connection != BillingResponseCode.OK) return Shop.Unavailable(connection)
-            val products = billing.products()
-            if (products.details.isEmpty()) return Shop.Unavailable(products.code)
-            // Ordered by the pack list, not by what Play happened to return, so the shop reads
-            // cheapest-first even if a product is momentarily missing from the answer.
-            val offers = DictateCloudPack.ordered.mapNotNull { pack ->
-                val details = products.find(pack) ?: return@mapNotNull null
-                // A pack with no purchase option cannot be bought at all, so it is left out
-                // rather than shown as a button that would fail.
-                val offer = details.oneTimePurchaseOfferDetailsList?.firstOrNull()
-                    ?: return@mapNotNull null
-                Offer(
-                    pack = pack,
-                    // `name` is the bare product name; `title` appends the app name in brackets,
-                    // which reads oddly inside the app it names.
-                    title = details.name.ifBlank { details.title },
-                    description = details.description,
-                    formattedPrice = offer.formattedPrice,
-                    priceMicros = offer.priceAmountMicros,
-                    priceCurrency = offer.priceCurrencyCode,
-                )
-            }
-            if (offers.isEmpty()) return Shop.Unavailable(products.code)
-            // The baseline is whatever is actually first, not a named pack: if Play omits the
-            // smallest one, the comparison moves up with it and the badges get smaller rather
-            // than wrong.
-            val baseline = offers.first()
-            return Shop.Ready(offers.map { it.copy(savingsPercent = savingsPercent(baseline, it)) })
-        } finally {
-            billing.close()
-        }
-    }
-
-    /**
-     * Buys [pack]: opens Play's sheet, waits for the answer and settles whatever comes back.
-     *
-     * [activity] must be a real, visible activity — Play draws its sheet on top of it.
-     */
-    suspend fun purchase(activity: Activity, pack: DictateCloudPack): PurchaseResult {
-        val billing = DictateCloudBilling(activity)
-        try {
-            val connection = billing.connect()
-            if (connection != BillingResponseCode.OK) return PurchaseResult.Unavailable(connection)
-
-            val products = billing.products()
-            val details = products.find(pack)
-                ?: return PurchaseResult.Unavailable(products.code)
-            // Since Billing 8 a one-time product is bought through a purchase option, and its offer
-            // token is not optional: without one Play rejects the flow before it opens.
-            val offerToken = DictateCloudBilling.offerTokenOf(details)
-                ?: return PurchaseResult.Unavailable(BillingResponseCode.ITEM_UNAVAILABLE)
-
-            val launched = withContext(Dispatchers.Main) {
-                billing.launch(activity, details, offerToken, account().walletId)
-            }
-            if (launched != BillingResponseCode.OK) {
-                return PurchaseResult.Failed(launched, "launchBillingFlow returned $launched")
-            }
-
-            return when (val outcome = billing.awaitOutcome()) {
-                is DictateCloudBilling.Outcome.Cancelled -> PurchaseResult.Cancelled
-                is DictateCloudBilling.Outcome.Failed ->
-                    PurchaseResult.Failed(outcome.code, outcome.message)
-                is DictateCloudBilling.Outcome.Purchased -> {
-                    val mine = outcome.purchases.filter { pack.productId in it.products }
-                    // Play may report purchases that are not the one just made (a leftover from an
-                    // earlier attempt, say). Settle them all, then answer about the one asked for.
-                    val settled = mine.map { settle(billing, it) }
-                    settled.filterIsInstance<Settlement.Granted>().lastOrNull()
-                        ?.let { return PurchaseResult.Granted(it.grantedMinutes, it.minutesLeft) }
-                    when (val first = settled.firstOrNull()) {
-                        is Settlement.Pending -> PurchaseResult.Pending
-                        is Settlement.NeedsRecovery -> PurchaseResult.NeedsRecovery
-                        is Settlement.Failed -> PurchaseResult.NotRedeemed(first.error)
-                        else -> PurchaseResult.Failed(
-                            BillingResponseCode.ERROR,
-                            "No purchase for ${pack.productId} in the result",
-                        )
-                    }
-                }
-            }
-        } finally {
-            billing.close()
-        }
-    }
-
-    /**
-     * Settles everything Play still lists as owned.
-     *
-     * Cheap and safe to call on any occasion the balance matters — app start, opening the settings,
-     * a failed dictation. It does nothing when there is nothing outstanding, and when there is, it
-     * is the difference between a paid purchase and lost money.
-     *
-     * Returns how many purchases became credit on this run.
-     */
-    suspend fun redeemPending(context: Context): Int {
-        val billing = DictateCloudBilling(context)
-        try {
-            if (billing.connect() != BillingResponseCode.OK) return 0
-            val owned = billing.purchases()
-            if (owned.isEmpty()) return 0
-            var granted = 0
-            for (purchase in owned) {
-                when (val settlement = settle(billing, purchase)) {
-                    is Settlement.Granted -> granted++
-                    is Settlement.Failed -> flogError {
-                        "Dictate Cloud: purchase not redeemed (${settlement.error.code}): ${settlement.error.message}"
-                    }
-                    else -> Unit
-                }
-            }
-            if (granted > 0) flogInfo { "Dictate Cloud: redeemed $granted outstanding purchase(s)" }
-            return granted
-        } finally {
-            billing.close()
-        }
-    }
-
     /**
      * Fetches the balance from the server and caches it; null when there is no account or no answer.
      *
@@ -419,52 +290,6 @@ object DictateCloud {
     suspend fun revokeDevice(code: String, tokenHash: String): Boolean =
         DictateCloudApi.revokeDevice(code.trim(), tokenHash)
 
-    /**
-     * Redeems one purchase and, if that worked, consumes it.
-     *
-     * The failure branches are the interesting part. A purchase is consumed **only** after credit is
-     * granted — not when Google says it does not know it, and not when verification is merely
-     * unreachable. Both of those may be temporary, and a purchase kept in Play's owned list can be
-     * retried forever, whereas a consumed one is gone. The cost of being wrong in this direction is
-     * that a bogus purchase sits there unredeemed, which costs nobody anything.
-     */
-    private suspend fun settle(billing: DictateCloudBilling, purchase: Purchase): Settlement {
-        val productId = purchase.products.firstOrNull() ?: return Settlement.Skipped
-        DictateCloudPack.byProductId(productId) ?: return Settlement.Skipped
-        if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return Settlement.Pending
-
-        val redeemed = try {
-            DictateCloudApi.redeem(
-                purchaseToken = purchase.purchaseToken,
-                productId = productId,
-                walletId = account().walletId.takeIf { it.isNotBlank() },
-                label = DictateCloudApi.deviceLabel(),
-            )
-        } catch (e: DictateCloudException) {
-            return Settlement.Failed(e)
-        }
-
-        if (!store(redeemed)) return Settlement.NeedsRecovery
-        activateIfNothingElseConfigured()
-
-        val consumed = billing.consume(purchase.purchaseToken)
-        if (consumed != BillingResponseCode.OK) {
-            // Harmless: the credit is granted and redemption is idempotent, so the next sweep
-            // redeems again (getting "already redeemed") and consumes then.
-            flogError { "Dictate Cloud: consume failed with $consumed, will retry" }
-        }
-        return Settlement.Granted(redeemed.grantedMinutes, redeemed.minutesLeft)
-    }
-
-    /**
-     * Persists what a redemption returned. False when the reply carried no usable token and this
-     * device has none either — that is a purchase redeemed by some other install, and only the
-     * recovery code can reach it.
-     *
-     * Token and recovery code are sent exactly once, when the account is created, and the server
-     * keeps only a hash of the code. This write is therefore the single moment they can be captured;
-     * it happens before the purchase is consumed for that reason.
-     */
     private suspend fun store(redeemed: DictateCloudRedeem): Boolean {
         val token = redeemed.token?.takeIf { it.isNotBlank() } ?: account().apiKey
         if (token.isBlank()) return false

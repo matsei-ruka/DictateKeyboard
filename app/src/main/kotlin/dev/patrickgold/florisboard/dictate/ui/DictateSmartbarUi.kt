@@ -729,7 +729,7 @@ private fun RowScope.ErrorContent(state: DictateController.UiState.Error) {
             ) {
                 SnyggIcon(
                     imageVector = Icons.Default.AddCard,
-                    contentDescription = stringRes(R.string.dictate__action_top_up),
+                    contentDescription = stringRes(R.string.dictate__action_settings),
                 )
             }
             DismissButton()
@@ -947,20 +947,20 @@ private fun PromoContent(kind: DictateController.PromoKind, message: String? = n
     // Milestone text is dynamic (which milestone), so it arrives via [message]; the rest map to a res.
     val messageRes = when (kind) {
         DictateController.PromoKind.RATE -> R.string.dictate__promo_rate_message
-        DictateController.PromoKind.DONATE -> R.string.dictate__promo_donate_message
+        DictateController.PromoKind.DONATE -> R.string.dictate__promo_rate_message
         DictateController.PromoKind.CHANGELOG -> R.string.dictate__promo_changelog_message
         DictateController.PromoKind.MILESTONE -> R.string.dictate__stats_milestone_title
-        DictateController.PromoKind.LOW_CREDIT -> R.string.dictate__promo_low_credit_message
+        DictateController.PromoKind.LOW_CREDIT -> R.string.dictate__promo_rate_message
         DictateController.PromoKind.SAYOVA -> R.string.dictate__promo_sayova_message
         // Names the provider, the model and the date, so it always arrives via [message].
         DictateController.PromoKind.RETIRING_MODEL -> R.string.dictate__model_retiring_action
     }
     val actionRes = when (kind) {
         DictateController.PromoKind.RATE -> R.string.dictate__promo_rate_action
-        DictateController.PromoKind.DONATE -> R.string.dictate__promo_donate_action
+        DictateController.PromoKind.DONATE -> R.string.dictate__promo_rate_action
         DictateController.PromoKind.CHANGELOG -> R.string.dictate__promo_changelog_action
         DictateController.PromoKind.MILESTONE -> R.string.dictate__promo_milestone_action
-        DictateController.PromoKind.LOW_CREDIT -> R.string.dictate__promo_low_credit_action
+        DictateController.PromoKind.LOW_CREDIT -> R.string.dictate__promo_rate_action
         DictateController.PromoKind.SAYOVA -> R.string.dictate__promo_sayova_action
         DictateController.PromoKind.RETIRING_MODEL -> R.string.dictate__model_retiring_action
     }

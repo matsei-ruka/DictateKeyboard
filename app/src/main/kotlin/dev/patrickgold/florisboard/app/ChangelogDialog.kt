@@ -38,8 +38,6 @@ import kotlinx.coroutines.launch
 import org.florisboard.lib.compose.florisDialogScroll
 import org.florisboard.lib.compose.stringRes
 
-/** PayPal donation link, kept in sync with the in-keyboard donate promo (see DictateController). */
-private const val DONATE_URL = "https://paypal.me/DevEmperor"
 
 /**
  * Temporary debug switch to preview the dialog. When true, the dialog is shown on every launch
@@ -55,8 +53,7 @@ private const val DEBUG_FORCE_SHOW = false
  * dismissal so it does not reappear on the next launch.
  *
  * The body lists the notes for every release newer than the version the user last saw (so skipping a
- * few updates still surfaces all changes since the installed version), plus a tappable donation
- * invite and a link to the full online changelog/releases page.
+ * few updates still surfaces all changes since the installed version), plus a link to the full online changelog/releases page.
  *
  * Note: for debug/CI builds the version name carries a suffix that [AppVersionUtils] cannot parse, so
  * the dialog only surfaces on proper release builds — matching the upstream behavior. Use
@@ -69,7 +66,9 @@ fun ChangelogDialog() {
     val scope = rememberCoroutineScope()
 
     var visible by rememberSaveable {
-        mutableStateOf(DEBUG_FORCE_SHOW || AppVersionUtils.shouldShowChangelog(context, prefs))
+        // Arianne: the legacy Dictate "What's new" dialog (old Dictate release notes, "Dictate has
+        // been updated") is never shown. Arianne announces its own updates through the updater.
+        mutableStateOf(false)
     }
     if (!visible) return
 
@@ -105,16 +104,6 @@ fun ChangelogDialog() {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(text = stringRes(entry.notes))
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { context.launchUrl(DONATE_URL) }
-                    .padding(vertical = 4.dp),
-                text = stringRes(R.string.changelog__donate),
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-            )
         }
     }
 }
