@@ -366,6 +366,7 @@
         <activity
             android:name="dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity"
             android:label="@string/dictate__import_share_label"
+            android:icon="@mipmap/app_icon"
             android:theme="@style/FlorisAppTheme"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden">
@@ -388,6 +389,8 @@
                      for an audio track and says so plainly when there is none. -->
                 <data android:mimeType="application/ogg"/>
                 <data android:mimeType="application/octet-stream"/>
+                <data android:mimeType="application/opus"/>
+                <data android:mimeType="application/x-ogg"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -397,6 +400,8 @@
                 <data android:mimeType="video/*"/>
                 <data android:mimeType="application/ogg"/>
                 <data android:mimeType="application/octet-stream"/>
+                <data android:mimeType="application/opus"/>
+                <data android:mimeType="application/x-ogg"/>
             </intent-filter>
         </activity>
 

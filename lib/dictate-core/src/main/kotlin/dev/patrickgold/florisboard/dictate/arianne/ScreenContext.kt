@@ -485,6 +485,74 @@ object ScreenPromptBuilder {
         append("\n</screen_context>")
     }
 
+    /**
+     * Builds the prompt that drafts a reply to a voice message the user shared to Arianne.
+     *
+     * [transcript] is the full transcription of the received voice note. With no [instruction] the
+     * model writes a direct, natural reply; with one (typed or dictated by the user, e.g. "tell him
+     * Thursday at 6pm works") the reply follows that instruction while staying grounded in the voice
+     * message. [currentDraft] lets a rewrite keep what is already in the reply box when useful.
+     */
+    fun buildVoiceNoteReplyPrompt(
+        transcript: String,
+        instruction: String? = null,
+        toneHint: String? = null,
+        customTerms: List<String> = emptyList(),
+        currentDraft: String? = null,
+    ): String = buildString {
+        append("You are Arianne, an intelligent writing assistant. Someone sent the user a voice message, ")
+        append("transcribed in <voice_message> below. Write the reply the user should send back to the ")
+        append("person who recorded that voice message.\n")
+        append("Rules:\n")
+        append("- Reply in the same language as the voice message (unless the user's instruction asks for another language).\n")
+        append("- Match the conversational tone of the voice message and keep the reply concise, natural and ready to send.\n")
+        append("- Answer what the voice message actually says: its questions, requests or proposals.\n")
+        append("- Output ONLY the reply text: no preamble (such as "); append(0x22.toChar()); append("Here's a reply:"); append(0x22.toChar())
+        append("), no surrounding quotation marks, no [Me] prefix, and no meta-commentary.")
+        if (!instruction.isNullOrBlank()) {
+            append("\n- Follow the user's instruction below about what to say or how to say it; ")
+            append("it takes priority over a generic reply.")
+        }
+        if (!toneHint.isNullOrBlank()) {
+            append("\n- Tone preference: ").append(toneHint.trim())
+        }
+        val cleanTerms = customTerms.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanTerms.isNotEmpty()) {
+            append("\n- Use these exact spellings when relevant: ").append(cleanTerms.joinToString(", "))
+        }
+        append("\n\n<voice_message>\n").append(transcript.trim()).append("\n</voice_message>")
+        if (!currentDraft.isNullOrBlank()) {
+            append("\n\n<current_reply_draft>\n").append(currentDraft.trim()).append("\n</current_reply_draft>")
+        }
+        if (!instruction.isNullOrBlank()) {
+            append("\n\nUser's instruction:\n").append(instruction.trim())
+        }
+    }
+
+    /**
+     * Builds the prompt that applies a saved rewrite prompt (Make Formal, Make Shorter, Translate…)
+     * to the reply draft the user is about to send, keeping it a reply rather than answering it.
+     */
+    fun buildVoiceNoteReplyRewritePrompt(
+        replyDraft: String,
+        promptInstruction: String,
+        transcript: String? = null,
+    ): String = buildString {
+        append("You are Arianne, an intelligent writing assistant. The text in <reply_draft> is a reply the ")
+        append("user is about to send")
+        if (!transcript.isNullOrBlank()) append(" in response to the voice message in <voice_message>")
+        append(". Apply this instruction to the reply draft: "); append(0x22.toChar())
+        append(promptInstruction.trim()); append(0x22.toChar()); append("\n")
+        append("Rules:\n")
+        append("- Keep it a reply written by the user; do not answer the draft or add new facts.\n")
+        append("- Unless the instruction asks for another language, keep the draft's language.\n")
+        append("- Output ONLY the rewritten reply: no preamble, no surrounding quotation marks, no meta-commentary.")
+        if (!transcript.isNullOrBlank()) {
+            append("\n\n<voice_message>\n").append(transcript.trim()).append("\n</voice_message>")
+        }
+        append("\n\n<reply_draft>\n").append(replyDraft.trim()).append("\n</reply_draft>")
+    }
+
     /** Strips accidental surrounding quotes or a leading [Me] tag from a generated reply. */
     fun cleanReplyOutput(raw: String): String {
         fun stripQuotes(s: String): String {

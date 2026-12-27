@@ -10,11 +10,11 @@
 
 package dev.patrickgold.florisboard.dictate.arianne
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class ScreenContextTest {
 
@@ -186,5 +186,53 @@ class ScreenContextTest {
 
         assertEquals("Thursday at 6 works, let's do Zoom!", ScreenPromptBuilder.cleanReplyOutput("\"[Me] Thursday at 6 works, let's do Zoom!\""))
         assertEquals("Sure, see you then!", ScreenPromptBuilder.cleanReplyOutput("[Me]: Sure, see you then!"))
+    }
+
+    @Test
+    fun voiceNoteDirectReplyPromptMatchesLanguageAndAsksForCleanOutput() {
+        val transcript = "Ciao Luca, ti va di vederci giovedì sera per una pizza? Fammi sapere."
+        val prompt = ScreenPromptBuilder.buildVoiceNoteReplyPrompt(transcript)
+        assertTrue(prompt.contains("<voice_message>\n" + transcript + "\n</voice_message>"))
+        assertTrue(prompt.contains("same language as the voice message"))
+        assertTrue(prompt.contains("ready to send"))
+        assertTrue(prompt.contains("no preamble"))
+        assertTrue(prompt.contains("no surrounding quotation marks"))
+        assertFalse(prompt.contains("User's instruction:"))
+        assertFalse(prompt.contains("<current_reply_draft>"))
+    }
+
+    @Test
+    fun voiceNoteInstructionGuidedReplyPromptCarriesInstructionToneAndTerms() {
+        val prompt = ScreenPromptBuilder.buildVoiceNoteReplyPrompt(
+            transcript = "Hey, are you free Thursday? We should talk about the launch.",
+            instruction = "tell him Thursday at 6pm works",
+            toneHint = "Friendly",
+            customTerms = listOf("Arianne", "BNESIM"),
+        )
+        assertTrue(prompt.contains("User's instruction:\ntell him Thursday at 6pm works"))
+        assertTrue(prompt.contains("Hey, are you free Thursday?"))
+        assertTrue(prompt.contains("Tone preference: Friendly"))
+        assertTrue(prompt.contains("Arianne, BNESIM"))
+        assertTrue(prompt.contains("Follow the user's instruction"))
+    }
+
+    @Test
+    fun voiceNoteReplyRewritePromptKeepsDraftAndInstruction() {
+        val prompt = ScreenPromptBuilder.buildVoiceNoteReplyRewritePrompt(
+            replyDraft = "Sure, Thursday works!",
+            promptInstruction = "Make it more formal",
+            transcript = "Are you free Thursday?",
+        )
+        assertTrue(prompt.contains("<reply_draft>\nSure, Thursday works!\n</reply_draft>"))
+        assertTrue(prompt.contains("Make it more formal"))
+        assertTrue(prompt.contains("<voice_message>\nAre you free Thursday?\n</voice_message>"))
+        assertTrue(prompt.contains("Keep it a reply"))
+    }
+
+    @Test
+    fun voiceNoteReplyOutputIsCleaned() {
+        assertEquals("Giovedì sera va benissimo!", ScreenPromptBuilder.cleanReplyOutput("\"Giovedì sera va benissimo!\""))
+        assertEquals("Thursday at 6 works.", ScreenPromptBuilder.cleanReplyOutput("[Me]: Thursday at 6 works."))
+        assertEquals("Perfetto, a giovedì!", ScreenPromptBuilder.cleanReplyOutput("“Perfetto, a giovedì!”"))
     }
 }

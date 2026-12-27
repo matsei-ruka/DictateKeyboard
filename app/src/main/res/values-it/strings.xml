@@ -1528,7 +1528,7 @@
     <string name="dictate__file_preparing">Preparazione del file…</string>
     <string name="dictate__file_too_large">Il file è troppo grande – il fornitore accetta al massimo 25 MB.</string>
     <string name="dictate__file_read_error">Impossibile leggere il file selezionato.</string>
-    <string name="dictate__import_share_label">Trascrivi</string>
+    <string name="dictate__import_share_label">Trascrivi e rispondi</string>
     <string name="dictate__import_title">Trascrivi file</string>
     <string name="dictate__import_menu">Trascrivi un file</string>
     <string name="dictate__import_menu_summary">Scegli un file audio o video e leggi cosa dice</string>
@@ -2496,4 +2496,21 @@
     <string name="arianne__voice_kb_cancel">Annulla registrazione</string>
     <string name="arianne__voice_kb_listening">Ti ascolto…</string>
     <string name="arianne__voice_kb_listening_live">Dimmi la tua istruzione…</string>
+
+    <!-- Arianne: shared voice note → transcript + reply draft -->
+    <string name="arianne__voice_note_label">Messaggio vocale</string>
+    <string name="arianne__voice_note_transcribing">Trascrizione del vocale…</string>
+    <string name="arianne__voice_note_copy_transcript">Copia trascrizione</string>
+    <string name="arianne__voice_note_transcript_copied">Trascrizione copiata</string>
+    <string name="arianne__voice_note_reply_label">La tua risposta</string>
+    <string name="arianne__voice_note_reply_placeholder">La bozza di risposta apparirà qui — tocca per modificarla</string>
+    <string name="arianne__voice_note_reply_no_llm">Tocca Genera risposta, oppure scrivi qui la tua risposta</string>
+    <string name="arianne__voice_note_draft_reply">Genera risposta</string>
+    <string name="arianne__voice_note_direct_reply">Risposta rapida</string>
+    <string name="arianne__voice_note_instruction_hint">Di\' ad Arianne cosa rispondere…</string>
+    <string name="arianne__voice_note_instruction_send">Genera risposta</string>
+    <string name="arianne__voice_note_copy_reply">Copia risposta</string>
+    <string name="arianne__voice_note_share_reply">Condividi</string>
+    <string name="arianne__voice_note_reply_copied">Risposta copiata</string>
+    <string name="arianne__voice_note_skipped">Altri {n} file condivisi non sono stati trascritti</string>
 </resources>

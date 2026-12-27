@@ -2740,7 +2740,7 @@
 
     <!-- Share → Dictate for audio and video (issue #301): a shared voice message is transcribed on a
          screen of its own, because a share has no text field for the transcript to go into. -->
-    <string name="dictate__import_share_label" comment="Label of the Dictate entry in the system share sheet for audio and video files. One word: the sheet already shows the app name next to it, and another Dictate entry handles images.">Transcribe</string>
+    <string name="dictate__import_share_label" comment="Label of the Dictate entry in the system share sheet for audio and video files. One word: the sheet already shows the app name next to it, and another Dictate entry handles images.">Transcribe &amp; reply</string>
     <string name="dictate__import_title" comment="Title of the screen that transcribes a shared or picked audio file">Transcribe file</string>
     <string name="dictate__import_menu" comment="Entry on the Dictate settings home that opens the file picker">Transcribe a file</string>
     <string name="dictate__import_menu_summary" comment="Summary under the \'Transcribe a file\' entry">Pick an audio or video file and read what it says</string>
@@ -2938,4 +2938,21 @@
     <string name="arianne__voice_kb_cancel">Cancel recording</string>
     <string name="arianne__voice_kb_listening">Listening…</string>
     <string name="arianne__voice_kb_listening_live">Listening for your instruction…</string>
+
+    <!-- Arianne: shared voice note → transcript + reply draft -->
+    <string name="arianne__voice_note_label">Voice message</string>
+    <string name="arianne__voice_note_transcribing">Transcribing voice note…</string>
+    <string name="arianne__voice_note_copy_transcript">Copy transcript</string>
+    <string name="arianne__voice_note_transcript_copied">Transcript copied</string>
+    <string name="arianne__voice_note_reply_label">Your reply</string>
+    <string name="arianne__voice_note_reply_placeholder">Your reply draft will appear here — tap to edit</string>
+    <string name="arianne__voice_note_reply_no_llm">Tap Draft reply, or write your reply here</string>
+    <string name="arianne__voice_note_draft_reply">Draft reply</string>
+    <string name="arianne__voice_note_direct_reply">Direct reply</string>
+    <string name="arianne__voice_note_instruction_hint">Tell Arianne how to reply…</string>
+    <string name="arianne__voice_note_instruction_send">Generate reply</string>
+    <string name="arianne__voice_note_copy_reply">Copy reply</string>
+    <string name="arianne__voice_note_share_reply">Share</string>
+    <string name="arianne__voice_note_reply_copied">Reply copied</string>
+    <string name="arianne__voice_note_skipped">{n} more shared files were not transcribed</string>
 </resources>

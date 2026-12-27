@@ -24,10 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
-import dev.patrickgold.florisboard.app.apptheme.FlorisAppTheme
+import dev.patrickgold.florisboard.app.apptheme.ArianneAppTheme
+import dev.patrickgold.florisboard.dictate.arianne.AriannePillTheme
+import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.florisboard.dictate.acceptsSharedUri
 import org.florisboard.lib.compose.ProvideLocalizedResources
 import java.io.File
@@ -77,15 +78,15 @@ class TranscribeShareActivity : ComponentActivity() {
         setContent {
             // Read once: the theme cannot change while this screen is up, and the jetpref observer
             // would clash by name with the runtime one (same reasoning as RecognitionActivity).
-            val theme = remember { prefs.other.settingsTheme.get() }
+            val themeId by prefs.dictate.ariannePillTheme.collectAsState()
             ProvideLocalizedResources(this, appName = R.string.app_name_full) {
-                FlorisAppTheme(theme = theme) {
+                ArianneAppTheme(theme = AriannePillTheme.byId(themeId)) {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         // Nothing until there is a file: while the picker is up the screen is behind it,
                         // and an empty list here would flash "no file was shared" first.
                         val uris = if (pickHere) picked.value else incoming
                         if (uris != null) {
-                            TranscribeShareScreen(
+                            ArianneVoiceNoteScreen(
                                 uris = uris,
                                 onClose = { finish() },
                             )
@@ -144,9 +145,16 @@ class TranscribeShareActivity : ComponentActivity() {
             (intent.getParcelableExtra(EXTRA_PICKED_URI) as? Uri)?.let { return listOf(it) }
             return when (intent.action) {
                 Intent.ACTION_SEND ->
-                    listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+                    listOfNotNull(
+                        (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)
+                            // Some apps hand the file over only through the clip data.
+                            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri,
+                    )
                 Intent.ACTION_SEND_MULTIPLE ->
-                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty().filterNotNull()
+                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty().filterNotNull().ifEmpty {
+                        val clip = intent.clipData
+                        if (clip == null) emptyList() else (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }
+                    }
                 Intent.ACTION_VIEW -> listOfNotNull(intent.data)
                 else -> emptyList()
             }
