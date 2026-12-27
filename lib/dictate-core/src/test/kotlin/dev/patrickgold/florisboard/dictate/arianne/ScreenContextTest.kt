@@ -235,4 +235,41 @@ class ScreenContextTest {
         assertEquals("Thursday at 6 works.", ScreenPromptBuilder.cleanReplyOutput("[Me]: Thursday at 6 works."))
         assertEquals("Perfetto, a giovedì!", ScreenPromptBuilder.cleanReplyOutput("“Perfetto, a giovedì!”"))
     }
+
+    @Test
+    fun voiceNoteTranslatePromptAsksForSentinelOrCleanTranslation() {
+        val transcript = "Hey Luca, can we move the call to Thursday at 6?"
+        val prompt = ScreenPromptBuilder.buildVoiceNoteTranslatePrompt(transcript, "Italian")
+        assertTrue(prompt.contains("<voice_message>\n" + transcript + "\n</voice_message>"))
+        assertTrue(prompt.contains("Determine the primary language"))
+        assertTrue(prompt.contains("already in Italian"))
+        assertTrue(prompt.contains("borrowed words or proper nouns"))
+        assertTrue(prompt.contains(VOICE_NOTE_SAME_LANGUAGE_SENTINEL))
+        assertTrue(prompt.contains("translate <voice_message> naturally and faithfully into Italian"))
+        assertTrue(prompt.contains("no preamble, no labels, and no surrounding quotes"))
+    }
+
+    @Test
+    fun voiceNoteTranslationOutputTreatsSameLanguageAsNoTranslation() {
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("SAME_LANGUAGE"))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("SAME_LANGUAGE."))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("  same_language!\n"))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("\"SAME_LANGUAGE\""))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("`SAME_LANGUAGE`"))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput(""))
+        assertNull(ScreenPromptBuilder.parseVoiceNoteTranslationOutput("   \n "))
+    }
+
+    @Test
+    fun voiceNoteTranslationOutputReturnsCleanTranslation() {
+        assertEquals(
+            "Ciao Luca, possiamo spostare la chiamata a giovedì alle 18?",
+            ScreenPromptBuilder.parseVoiceNoteTranslationOutput("\"Ciao Luca, possiamo spostare la chiamata a giovedì alle 18?\""),
+        )
+        assertEquals(
+            "Ciao Luca, possiamo spostare la chiamata a giovedì alle 18?",
+            ScreenPromptBuilder.parseVoiceNoteTranslationOutput("“Ciao Luca, possiamo spostare la chiamata a giovedì alle 18?”"),
+        )
+        assertEquals("See you tomorrow.", ScreenPromptBuilder.parseVoiceNoteTranslationOutput("  See you tomorrow.  "))
+    }
 }

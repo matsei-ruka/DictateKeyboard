@@ -24,6 +24,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -78,15 +79,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.lib.FlorisLocale
 import dev.patrickgold.florisboard.app.apptheme.LocalAriannePillTheme
 import dev.patrickgold.florisboard.app.apptheme.arianneBadgeFill
 import dev.patrickgold.florisboard.app.apptheme.arianneIconAccent
@@ -94,6 +100,7 @@ import dev.patrickgold.florisboard.app.settings.dictate.ArianneMedallionIcon
 import dev.patrickgold.florisboard.app.settings.dictate.AudioPlaybackRow
 import dev.patrickgold.florisboard.app.settings.dictate.rememberAudioPlayer
 import dev.patrickgold.florisboard.dictate.DictateLanguages
+import dev.patrickgold.florisboard.dictate.arianne.KaraokeWordTiming
 import dev.patrickgold.florisboard.dictate.arianne.ScreenPromptBuilder
 import dev.patrickgold.florisboard.dictate.customWordList
 import dev.patrickgold.florisboard.dictate.data.history.DictateHistorySource
@@ -118,9 +125,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.florisboard.lib.compose.stringRes
 import java.io.File
+import java.util.Locale
 
 /**
  * A voice message shared to Arianne, shown as a small chat: the received voice note as an incoming
@@ -160,6 +169,30 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
     var instruction by remember { mutableStateOf("") }
     var llmReady by remember { mutableStateOf(false) }
     var autoDraftTried by remember { mutableStateOf(false) }
+
+    // Auto-translation of the transcript into the user's default language (only shown when different).
+    var translation by remember { mutableStateOf<String?>(null) }
+    var translating by remember { mutableStateOf(false) }
+    var translationJob by remember { mutableStateOf<Job?>(null) }
+    val defaultLanguage = remember {
+        val tag = prefs.other.settingsLanguage.get().trim()
+        val parsed = if (tag.isNotEmpty() && !tag.equals("auto", ignoreCase = true)) {
+            runCatching { FlorisLocale.fromTag(tag).base }.getOrNull()
+        } else {
+            null
+        }
+        (parsed?.takeIf { it.language.isNotBlank() } ?: Locale.getDefault()).let {
+            if (it.language.isBlank()) Locale.ENGLISH else it
+        }
+    }
+    val targetLanguageEnglish = remember(defaultLanguage) {
+        defaultLanguage.getDisplayLanguage(Locale.ENGLISH).replaceFirstChar { it.titlecase(Locale.ENGLISH) }
+            .ifBlank { "English" }
+    }
+    val targetLanguageLocal = remember(defaultLanguage) {
+        defaultLanguage.getDisplayLanguage(defaultLanguage).replaceFirstChar { it.titlecase(defaultLanguage) }
+            .ifBlank { targetLanguageEnglish }
+    }
 
     val skipped = (uris.size - 1).coerceAtLeast(0)
 
@@ -248,6 +281,34 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
         generate { ScreenPromptBuilder.buildVoiceNoteReplyPrompt(t, instruction = userInstruction, customTerms = terms) }
     }
 
+    /**
+     * Asks the rewording provider whether the transcript is already in the user's default language and,
+     * if not, for its translation. Runs alongside the automatic reply draft; any failure is silent so
+     * it never affects the transcript or the reply.
+     */
+    fun translateIfNeeded() {
+        val t = transcript
+        if (t.isBlank()) return
+        translationJob?.cancel()
+        translation = null
+        translating = true
+        translationJob = scope.launch {
+            val self = coroutineContext[Job]
+            try {
+                val raw = askLlm(ScreenPromptBuilder.buildVoiceNoteTranslatePrompt(t, targetLanguageEnglish))
+                val parsed = ScreenPromptBuilder.parseVoiceNoteTranslationOutput(raw)
+                // A "translation" identical to the transcript adds nothing; treat it as the same language.
+                translation = parsed?.takeUnless { it.trim().equals(t.trim(), ignoreCase = true) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                translation = null
+            } finally {
+                if (translationJob === self) translating = false
+            }
+        }
+    }
+
     fun applySavedPrompt(prompt: PromptModel) {
         val body = prompt.prompt?.takeIf { it.isNotBlank() } ?: return
         val t = transcript
@@ -273,6 +334,9 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
         replyError = null
         replyBusy = false
         autoDraftTried = false
+        translationJob?.cancel()
+        translation = null
+        translating = false
         val lang = language
         val account = ImportTranscriber.accountFor(prefs)
         refreshProvider()
@@ -375,7 +439,10 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
         if (!busy && transcript.isNotBlank() && !autoDraftTried) {
             autoDraftTried = true
             llmReady = rewordingAvailable()
-            if (llmReady) directReply()
+            if (llmReady) {
+                directReply()
+                translateIfNeeded()
+            }
         }
     }
 
@@ -458,17 +525,97 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     when {
                         transcript.isNotEmpty() -> {
-                            SelectionContainer {
-                                Text(
-                                    text = transcript,
-                                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                            // Karaoke: poll the playhead faster than the player's own 120 ms tick while playing.
+                            LaunchedEffect(player.playing) {
+                                while (player.playing) {
+                                    player.poll()
+                                    delay(55)
+                                }
+                            }
+                            val karaokeDurationMs = if (player.durationMs > 0) {
+                                player.durationMs.toLong()
+                            } else {
+                                (info?.durationSecs ?: 0L) * 1000L
+                            }
+                            val karaokeWords = remember(transcript, karaokeDurationMs) {
+                                KaraokeWordTiming.mapWordTimings(transcript, karaokeDurationMs)
+                            }
+                            if (player.playing && karaokeWords.isNotEmpty()) {
+                                KaraokeTranscript(
+                                    transcript = transcript,
+                                    words = karaokeWords,
+                                    positionMs = player.positionMs.toLong(),
+                                    onWordTap = { index ->
+                                        val d = player.durationMs
+                                        if (d > 0) player.seekTo(karaokeWords[index].startMs.toFloat() / d)
+                                    },
                                 )
+                            } else {
+                                SelectionContainer {
+                                    Text(
+                                        text = transcript,
+                                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            if (translating) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(12.dp),
+                                        strokeWidth = 1.5.dp,
+                                        color = arianneIconAccent(theme),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = stringRes(R.string.arianne__voice_note_translating),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            val translated = translation
+                            if (!translated.isNullOrBlank()) {
+                                Spacer(Modifier.height(12.dp))
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(border.copy(alpha = 0.8f)),
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        painterResource(R.drawable.ic_arianne_menu_translate),
+                                        contentDescription = null,
+                                        tint = arianneIconAccent(theme),
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringRes(R.string.arianne__voice_note_translated_to, "language" to targetLanguageLocal),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = arianneIconAccent(theme),
+                                    )
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                SelectionContainer {
+                                    Text(
+                                        text = translated,
+                                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
                             }
                             if (audio != null) {
                                 AudioPlaybackRow(player)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
                                 TextButton(onClick = {
                                     copyText(context, transcript)
                                     Toast.makeText(context, R.string.arianne__voice_note_transcript_copied, Toast.LENGTH_SHORT).show()
@@ -476,6 +623,16 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
                                     Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(stringRes(R.string.arianne__voice_note_copy_transcript))
+                                }
+                                if (!translated.isNullOrBlank()) {
+                                    TextButton(onClick = {
+                                        copyText(context, translated)
+                                        Toast.makeText(context, R.string.arianne__voice_note_translation_copied, Toast.LENGTH_SHORT).show()
+                                    }) {
+                                        Icon(painterResource(R.drawable.ic_arianne_menu_translate), contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringRes(R.string.arianne__voice_note_copy_translation))
+                                    }
                                 }
                             }
                         }
@@ -730,6 +887,67 @@ fun ArianneVoiceNoteScreen(uris: List<Uri>, onClose: () -> Unit) {
             }
         }
     }
+}
+
+
+/**
+ * The transcript while the voice message plays: the word being spoken is highlighted in the theme
+ * accent, words already spoken stay in full colour and upcoming words are softened. Tapping a word
+ * seeks playback to where that word starts.
+ */
+@Composable
+private fun KaraokeTranscript(
+    transcript: String,
+    words: List<dev.patrickgold.florisboard.dictate.arianne.KaraokeWord>,
+    positionMs: Long,
+    onWordTap: (Int) -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val active = KaraokeWordTiming.activeWordIndex(words, positionMs)
+    val annotated = remember(transcript, words, active, accent, onSurface) {
+        buildAnnotatedString {
+            append(transcript)
+            val upcoming = SpanStyle(color = onSurface.copy(alpha = 0.60f))
+            val spoken = SpanStyle(color = onSurface)
+            // Whitespace takes the colour of the word before it.
+            var cursor = 0
+            words.forEachIndexed { i, w ->
+                if (w.start > cursor) addStyle(if (i <= active) spoken else upcoming, cursor, w.start)
+                when {
+                    i == active -> addStyle(
+                        SpanStyle(
+                            color = accent,
+                            background = accent.copy(alpha = 0.22f),
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        w.start,
+                        w.end,
+                    )
+                    i < active -> addStyle(spoken, w.start, w.end)
+                    else -> addStyle(upcoming, w.start, w.end)
+                }
+                cursor = w.end
+            }
+            if (cursor < transcript.length) addStyle(if (words.lastIndex <= active) spoken else upcoming, cursor, transcript.length)
+        }
+    }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val currentTap by androidx.compose.runtime.rememberUpdatedState(onWordTap)
+    Text(
+        text = annotated,
+        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+        color = onSurface,
+        onTextLayout = { layout = it },
+        modifier = Modifier.pointerInput(words) {
+            detectTapGestures { pos ->
+                val result = layout ?: return@detectTapGestures
+                val offset = result.getOffsetForPosition(pos)
+                val index = KaraokeWordTiming.wordIndexAtOffset(words, offset)
+                if (index >= 0) currentTap(index)
+            }
+        },
+    )
 }
 
 @Composable

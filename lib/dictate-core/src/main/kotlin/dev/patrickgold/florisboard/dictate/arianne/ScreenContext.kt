@@ -408,6 +408,12 @@ object ScreenContextClassifier {
 }
 
 /**
+ * Answer the model gives to [ScreenPromptBuilder.buildVoiceNoteTranslatePrompt] when a shared voice
+ * message is already in the user's default language, so no translation needs to be shown.
+ */
+const val VOICE_NOTE_SAME_LANGUAGE_SENTINEL = "SAME_LANGUAGE"
+
+/**
  * Builds the LLM prompts for Draft Reply and screen-aware Live Prompt, and cleans model output.
  */
 object ScreenPromptBuilder {
@@ -551,6 +557,41 @@ object ScreenPromptBuilder {
             append("\n\n<voice_message>\n").append(transcript.trim()).append("\n</voice_message>")
         }
         append("\n\n<reply_draft>\n").append(replyDraft.trim()).append("\n</reply_draft>")
+    }
+
+    /**
+     * Builds the prompt that translates a shared voice message into the user's default language,
+     * but only when the voice message is in another language. When it is already in
+     * [targetLanguageName] the model answers with [VOICE_NOTE_SAME_LANGUAGE_SENTINEL], which
+     * [parseVoiceNoteTranslationOutput] turns into null so no translation is shown.
+     *
+     * [targetLanguageName] is the English name of the target language (e.g. "Italian").
+     */
+    fun buildVoiceNoteTranslatePrompt(transcript: String, targetLanguageName: String): String = buildString {
+        val target = targetLanguageName.trim().ifBlank { "English" }
+        append("You are Arianne, a precise translator. Determine the primary language of the voice message in ")
+        append("<voice_message> below.\n")
+        append("Rules:\n")
+        append("- If the voice message is already in ").append(target)
+        append(" (even if it contains occasional borrowed words or proper nouns), output literally ")
+        append(VOICE_NOTE_SAME_LANGUAGE_SENTINEL).append(" and nothing else.\n")
+        append("- Otherwise, translate <voice_message> naturally and faithfully into ").append(target)
+        append(", keeping its meaning, tone and names.\n")
+        append("- Output ONLY the translated text: no preamble, no labels, and no surrounding quotes.")
+        append("\n\n<voice_message>\n").append(transcript.trim()).append("\n</voice_message>")
+    }
+
+    /**
+     * Cleans the model's answer to [buildVoiceNoteTranslatePrompt]. Returns null when the answer is
+     * blank or the same-language sentinel (case-insensitive, ignoring surrounding punctuation such as
+     * in "SAME_LANGUAGE."), otherwise the clean translated text.
+     */
+    fun parseVoiceNoteTranslationOutput(raw: String): String? {
+        val clean = cleanReplyOutput(raw).trim()
+        if (clean.isBlank()) return null
+        val core = clean.trim { !it.isLetterOrDigit() && it != '_' }
+        if (core.equals(VOICE_NOTE_SAME_LANGUAGE_SENTINEL, ignoreCase = true)) return null
+        return clean
     }
 
     /** Strips accidental surrounding quotes or a leading [Me] tag from a generated reply. */

@@ -2944,6 +2944,10 @@
     <string name="arianne__voice_note_transcribing">Transcribing voice note…</string>
     <string name="arianne__voice_note_copy_transcript">Copy transcript</string>
     <string name="arianne__voice_note_transcript_copied">Transcript copied</string>
+    <string name="arianne__voice_note_translating">Translating…</string>
+    <string name="arianne__voice_note_translated_to">Translated to {language}</string>
+    <string name="arianne__voice_note_copy_translation">Copy translation</string>
+    <string name="arianne__voice_note_translation_copied">Translation copied</string>
     <string name="arianne__voice_note_reply_label">Your reply</string>
     <string name="arianne__voice_note_reply_placeholder">Your reply draft will appear here — tap to edit</string>
     <string name="arianne__voice_note_reply_no_llm">Tap Draft reply, or write your reply here</string>
