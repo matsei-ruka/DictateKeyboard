@@ -11,6 +11,7 @@
 package dev.patrickgold.florisboard.app.settings.search
 
 import androidx.annotation.StringRes
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.settings.dictionary.UserDictionaryType
@@ -37,7 +38,7 @@ data class SettingsSearchEntry(
 )
 
 object SettingsSearchIndex {
-    val entries: List<SettingsSearchEntry> = listOf(
+    private val allEntries: List<SettingsSearchEntry> = listOf(
         // Arianne screens
         SettingsSearchEntry(R.string.arianne__pill_themes_title, R.string.arianne__pill_themes_title, Routes.Settings.AriannePillThemes),
         SettingsSearchEntry(R.string.arianne__history_title, R.string.arianne__history_title, Routes.Settings.ArianneHistory),
@@ -158,4 +159,26 @@ object SettingsSearchIndex {
         SettingsSearchEntry(R.string.dictate__haptic_feedback_title, R.string.dictate__output_group, Routes.Settings.DictateOutput, parentRes = R.string.dictate__title, anchor = "dictate__haptic_feedback_title"),
         SettingsSearchEntry(R.string.dictate__remember_last_dictation_title, R.string.dictate__output_group, Routes.Settings.DictateOutput, parentRes = R.string.dictate__title, anchor = "dictate__remember_last_dictation_title"),
     )
+
+    /**
+     * Lite has no floating pill and no screen reading, so every entry that leads to the floating
+     * button settings or to the screen-context switch is left out of search.
+     */
+    val entries: List<SettingsSearchEntry> = if (BuildConfig.ARIANNE_LITE) {
+        allEntries.filterNot { entry ->
+            entry.route == Routes.Settings.DictateFloatingButton ||
+                entry.route == Routes.Settings.DictateFloatingButtonApps ||
+                entry.titleRes == R.string.arianne__screen_context_title
+        }.map { entry ->
+            if (entry.titleRes == R.string.arianne__pill_themes_title) {
+                entry.copy(titleRes = R.string.arianne__lite_themes_title, sectionRes = R.string.arianne__lite_themes_title)
+            } else if (entry.titleRes == R.string.arianne__pill_actions_title) {
+                entry.copy(titleRes = R.string.arianne__lite_actions_title, sectionRes = R.string.arianne__lite_actions_title)
+            } else {
+                entry
+            }
+        }
+    } else {
+        allEntries
+    }
 }

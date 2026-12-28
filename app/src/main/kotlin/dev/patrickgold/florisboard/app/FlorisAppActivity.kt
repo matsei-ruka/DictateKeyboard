@@ -44,6 +44,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.apptheme.ArianneAppTheme
 import dev.patrickgold.florisboard.dictate.arianne.AriannePillTheme
@@ -209,7 +210,7 @@ class FlorisAppActivity : ComponentActivity() {
         // floating-button settings so the user lands exactly where the step pointed them. One-shot.
         val openFloatingButtonAfterSetup by prefs.internal.openFloatingButtonAfterSetup.collectAsState()
         LaunchedEffect(isImeSetUp, openFloatingButtonAfterSetup) {
-            if (isImeSetUp && openFloatingButtonAfterSetup) {
+            if (isImeSetUp && openFloatingButtonAfterSetup && !BuildConfig.ARIANNE_LITE) {
                 prefs.internal.openFloatingButtonAfterSetup.set(false)
                 navController.navigate(Routes.Settings.DictateFloatingButton)
             }

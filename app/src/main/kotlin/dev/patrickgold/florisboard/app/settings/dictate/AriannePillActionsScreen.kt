@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.arianne.CustomPillAction
@@ -44,7 +45,7 @@ import java.util.UUID
 
 @Composable
 fun AriannePillActionsScreen() = FlorisScreen {
-    title = stringRes(R.string.arianne__pill_actions_title)
+    title = stringRes(if (BuildConfig.ARIANNE_LITE) R.string.arianne__lite_actions_title else R.string.arianne__pill_actions_title)
     previewFieldVisible = false
     iconSpaceReserved = false
 

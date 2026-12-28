@@ -2517,4 +2517,17 @@
     <string name="arianne__voice_note_share_reply">Condividi</string>
     <string name="arianne__voice_note_reply_copied">Risposta copiata</string>
     <string name="arianne__voice_note_skipped">Altri {n} file condivisi non sono stati trascritti</string>
+    <!-- Arianne Lite (versione basata sulla tastiera, senza pill flottante) -->
+    <string name="arianne__lite_themes_title">Temi</string>
+    <string name="arianne__lite_home_section_themes">Temi</string>
+    <string name="arianne__lite_home_keyboard_notice">Attiva la tastiera vocale di Arianne per dettare in qualsiasi app. Tocca per aprire le impostazioni della tastiera.</string>
+    <string name="arianne__lite_onboarding_tagline">La tua segretaria vocale. Tastiera vocale, rifinitura istantanea, zero distrazioni.</string>
+    <string name="arianne__lite_onboarding_step1_title">1. Attiva la tastiera vocale di Arianne</string>
+    <string name="arianne__lite_onboarding_step1_body">Attiva Arianne nelle impostazioni delle tastiere di Android, poi sceglila dal selettore tastiere. Dentro Arianne, il tasto Tastiera in basso a sinistra ti riporta con un tap alla tua tastiera normale.</string>
+    <string name="arianne__lite_onboarding_step1_btn">Apri impostazioni tastiera</string>
+    <string name="arianne__lite_onboarding_step1_picker_btn">Scegli tastiera</string>
+    <string name="arianne__lite_onboarding_step3_title">3. Tutto pronto</string>
+    <string name="arianne__lite_onboarding_step3_body">Detta con la tastiera vocale di Arianne e usa la sua fascia di azioni per Live prompt e tutti i tuoi prompt salvati. Tocca Tastiera in basso a sinistra per tornare alla tua tastiera normale. Puoi anche condividere un vocale da WhatsApp, Telegram o qualsiasi app di messaggistica verso Arianne per leggerne la trascrizione e ricevere una bozza di risposta.</string>
+    <string name="arianne__lite_actions_title">Azioni rapide</string>
+    <string name="arianne__lite_actions_summary">Scegli quali pulsanti rapidi compaiono dopo la dettatura</string>
 </resources>

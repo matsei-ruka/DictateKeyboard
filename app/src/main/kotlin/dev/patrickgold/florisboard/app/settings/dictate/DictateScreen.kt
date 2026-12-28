@@ -85,6 +85,7 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.settings.search.settingsSearchAnchor
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -241,8 +242,8 @@ fun DictateScreen() = FlorisScreen {
             onClick = { navController.navigate(Routes.Settings.DictateOutput) },
         )
 
-        // The floating button keeps its own screen (issue #88).
-        Preference(
+        // The floating button keeps its own screen (issue #88). Lite ships no floating button.
+        if (!BuildConfig.ARIANNE_LITE) Preference(
             icon = Icons.Default.Adjust,
             modifier = Modifier.settingsSearchAnchor("dictate__floating_button_enable_title"),
             title = stringRes(R.string.dictate__floating_button_enable_title),

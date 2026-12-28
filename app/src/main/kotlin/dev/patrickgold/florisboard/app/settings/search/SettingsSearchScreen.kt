@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.LocalNavController
@@ -56,7 +57,11 @@ import org.florisboard.lib.compose.FlorisIconButton
 import org.florisboard.lib.compose.stringRes
 
 /** Title resources shown as quick "Popular" shortcuts when the search box is still empty. */
-internal val POPULAR_TITLES = listOf(
+internal val POPULAR_TITLES = if (BuildConfig.ARIANNE_LITE) listOf(
+    // Lite has no floating pill: Themes instead of Pill themes, and no floating-button shortcut.
+    R.string.arianne__lite_themes_title,
+    R.string.dictate__providers_title,
+) else listOf(
     R.string.arianne__pill_themes_title,
     R.string.dictate__floating_button_enable_title,
     R.string.dictate__providers_title,

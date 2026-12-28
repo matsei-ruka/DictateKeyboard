@@ -68,4 +68,27 @@ class UpdateSourcesTest {
     fun theApkLimitCoversTheRealApk() {
         assertTrue(UpdateSources.MAX_APK_BYTES > 100L * 1024L * 1024L)
     }
+
+    @Test
+    fun liteReadsItsOwnManifestOnTheSameThreeSources() {
+        assertEquals(
+            listOf(
+                "https://raw.githubusercontent.com/matsei-ruka/dictate-personal/main/arianne-lite-update.json",
+                "https://cdn.jsdelivr.net/gh/matsei-ruka/dictate-personal@main/arianne-lite-update.json",
+                "https://github.com/matsei-ruka/dictate-personal/raw/main/arianne-lite-update.json",
+            ),
+            UpdateSources.manifestUrls(manual = false, stamp = 5L, manifestFile = UpdateSources.LITE_MANIFEST_FILE),
+        )
+        val manual = UpdateSources.manifestUrls(manual = true, stamp = 7L, manifestFile = UpdateSources.LITE_MANIFEST_FILE)
+        assertTrue(manual.all { it.contains("arianne-lite-update.json?dv=7") })
+        for (url in manual) {
+            assertNotNull(UpdateUrls.httpsOrNull(url))
+            assertTrue(UpdateUrls.allowedDownloadHost(UpdateUrls.hostOf(url).orEmpty()))
+        }
+    }
+
+    @Test
+    fun anEmptyManifestFileFallsBackToTheFullChannel() {
+        assertEquals(UpdateSources.manifestUrls(manual = false, stamp = 0L), UpdateSources.manifestUrls(manual = false, stamp = 0L, manifestFile = " "))
+    }
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.app.LocalNavController
@@ -47,6 +48,7 @@ import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.dictate.arianne.ArianneEmblemCanvas
 import dev.patrickgold.florisboard.dictate.arianne.AriannePillTheme
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import kotlinx.coroutines.launch
 import org.florisboard.lib.compose.stringRes
 
@@ -60,6 +62,8 @@ fun ArianneOnboardingScreen() = FlorisScreen {
     val navController = LocalNavController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Lite is keyboard-first: no floating pill, no accessibility or overlay permission.
+    val lite = BuildConfig.ARIANNE_LITE
     var step by rememberSaveable { mutableIntStateOf(0) }
 
     val crimson = Color(0xFFC8102E)
@@ -116,7 +120,7 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringRes(R.string.arianne__onboarding_tagline),
+                text = stringRes(if (lite) R.string.arianne__lite_onboarding_tagline else R.string.arianne__onboarding_tagline),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -149,21 +153,36 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                     when (step) {
                         0 -> {
                             Text(
-                                text = stringRes(R.string.arianne__onboarding_step1_title),
+                                text = stringRes(if (lite) R.string.arianne__lite_onboarding_step1_title else R.string.arianne__onboarding_step1_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = inkBlack,
                             )
                             Text(
-                                text = stringRes(R.string.arianne__onboarding_step1_body),
+                                text = stringRes(if (lite) R.string.arianne__lite_onboarding_step1_body else R.string.arianne__onboarding_step1_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color(0xFF44403C),
                             )
-                            OutlinedButton(
-                                onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringRes(R.string.arianne__onboarding_step1_btn))
+                            if (lite) {
+                                OutlinedButton(
+                                    onClick = { InputMethodUtils.showImeEnablerActivity(context) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringRes(R.string.arianne__lite_onboarding_step1_btn))
+                                }
+                                OutlinedButton(
+                                    onClick = { InputMethodUtils.showImePicker(context) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringRes(R.string.arianne__lite_onboarding_step1_picker_btn))
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringRes(R.string.arianne__onboarding_step1_btn))
+                                }
                             }
                         }
                         1 -> {
@@ -187,27 +206,29 @@ fun ArianneOnboardingScreen() = FlorisScreen {
                         }
                         else -> {
                             Text(
-                                text = stringRes(R.string.arianne__onboarding_step3_title),
+                                text = stringRes(if (lite) R.string.arianne__lite_onboarding_step3_title else R.string.arianne__onboarding_step3_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = inkBlack,
                             )
                             Text(
-                                text = stringRes(R.string.arianne__onboarding_step3_body),
+                                text = stringRes(if (lite) R.string.arianne__lite_onboarding_step3_body else R.string.arianne__onboarding_step3_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color(0xFF44403C),
                             )
-                            OutlinedButton(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                        )
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringRes(R.string.arianne__onboarding_step3_btn))
+                            if (!lite) {
+                                OutlinedButton(
+                                    onClick = {
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(stringRes(R.string.arianne__onboarding_step3_btn))
+                                }
                             }
                         }
                     }

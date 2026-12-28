@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.dictate.arianne.ArianneEmblemCanvas
@@ -49,7 +50,7 @@ import org.florisboard.lib.compose.stringRes
 fun AriannePillThemesScreen() = FlorisScreen {
     val artworkContext = LocalContext.current
 
-    title = stringRes(R.string.arianne__pill_themes_title)
+    title = stringRes(if (BuildConfig.ARIANNE_LITE) R.string.arianne__lite_themes_title else R.string.arianne__pill_themes_title)
     previewFieldVisible = false
     iconSpaceReserved = false
 

@@ -2959,4 +2959,17 @@
     <string name="arianne__voice_note_share_reply">Share</string>
     <string name="arianne__voice_note_reply_copied">Reply copied</string>
     <string name="arianne__voice_note_skipped">{n} more shared files were not transcribed</string>
+    <!-- Arianne Lite (keyboard-first build without the floating pill) -->
+    <string name="arianne__lite_themes_title">Themes</string>
+    <string name="arianne__lite_home_section_themes">Themes</string>
+    <string name="arianne__lite_home_keyboard_notice">Enable the Arianne voice keyboard to dictate in any app. Tap to open the keyboard settings.</string>
+    <string name="arianne__lite_onboarding_tagline">Your voice secretary. Voice keyboard, instant polish, zero clutter.</string>
+    <string name="arianne__lite_onboarding_step1_title">1. Enable the Arianne voice keyboard</string>
+    <string name="arianne__lite_onboarding_step1_body">Turn on Arianne in Android\'s keyboard settings, then pick it from the keyboard switcher. Inside Arianne, the Keyboard button at the bottom left takes you back to your normal keyboard with one tap.</string>
+    <string name="arianne__lite_onboarding_step1_btn">Open keyboard settings</string>
+    <string name="arianne__lite_onboarding_step1_picker_btn">Choose keyboard</string>
+    <string name="arianne__lite_onboarding_step3_title">3. You\'re ready</string>
+    <string name="arianne__lite_onboarding_step3_body">Dictate with the Arianne voice keyboard and use its action strip for Live prompt and all your saved prompts. Tap Keyboard at the bottom left to go back to your normal keyboard. You can also share a voice note from WhatsApp, Telegram or any messaging app to Arianne to read its transcript and get a reply draft.</string>
+    <string name="arianne__lite_actions_title">Quick actions</string>
+    <string name="arianne__lite_actions_summary">Choose which quick rewrite buttons appear after dictation</string>
 </resources>

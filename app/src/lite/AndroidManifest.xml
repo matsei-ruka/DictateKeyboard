@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Arianne Lite: the publishable, keyboard-first build. The floating pill's accessibility service is
+  removed entirely, so the merged manifest carries neither the service nor BIND_ACCESSIBILITY_SERVICE.
+  SYSTEM_ALERT_WINDOW is not declared by the app today; the removal keeps it out if a dependency ever
+  brings it in. REQUEST_INSTALL_PACKAGES stays for this Lite test build's own auto-update; a future
+  play flavor drops it with one line like these.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.SYSTEM_ALERT_WINDOW"
+        tools:node="remove" />
+
+    <application>
+        <service
+            android:name="dev.patrickgold.florisboard.dictate.overlay.DictateAccessibilityService"
+            tools:node="remove" />
+    </application>
+
+</manifest>

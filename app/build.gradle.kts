@@ -96,6 +96,29 @@ configure<ApplicationExtension> {
         }
     }
 
+    // Distribution flavors. "full" is Arianne as published so far (floating pill via the accessibility
+    // service, screen context). "lite" is the publishable, keyboard-first build: no accessibility
+    // service, no screen reading, its own application id and its own update channel. A future "play"
+    // flavor can drop REQUEST_INSTALL_PACKAGES with one manifest line.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("full") {
+            dimension = "distribution"
+            isDefault = true
+            buildConfigField("boolean", "ARIANNE_LITE", "false")
+            buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-update.json\"")
+        }
+        create("lite") {
+            dimension = "distribution"
+            applicationId = "ai.arianne.voice.lite"
+            versionCode = 1
+            // The release build type appends the suffix from gradle.properties; lite sets its own below.
+            versionName = "0.1.0"
+            buildConfigField("boolean", "ARIANNE_LITE", "true")
+            buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-lite-update.json\"")
+        }
+    }
+
     bundle {
         language {
             // We disable language split because FlorisBoard does not use
@@ -364,4 +387,13 @@ fun getGitCommitHash(short: Boolean = false): Provider<String> {
         }
     }
     return execProvider.standardOutput.asText.map { it.trim() }
+}
+
+// Lite release carries its own version name instead of the full build's "-arianneN" suffix.
+androidComponents {
+    onVariants(selector().withFlavor("distribution" to "lite").withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionName.set("0.1.0-ariannelite1")
+        }
+    }
 }

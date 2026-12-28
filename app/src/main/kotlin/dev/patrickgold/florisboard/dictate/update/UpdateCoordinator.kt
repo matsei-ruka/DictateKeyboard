@@ -1,6 +1,7 @@
 package dev.patrickgold.florisboard.dictate.update
 
 import android.content.Context
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.dictate.update.UpdateDecision
 import dev.patrickgold.florisboard.dictate.update.UpdateManifest
 import dev.patrickgold.florisboard.dictate.update.UpdateManifestJson
@@ -219,7 +220,7 @@ internal class UpdateCoordinator(context: Context) {
             File(app.filesDir, "update-url.txt").readText().lineSequence().firstOrNull { it.isNotBlank() }?.trim()
         }.getOrNull()
         if (!override.isNullOrBlank()) UpdateLog.line("manifest", "using local override")
-        return UpdateSources.manifestUrls(manual, stamp, override)
+        return UpdateSources.manifestUrls(manual, stamp, override, BuildConfig.ARIANNE_UPDATE_MANIFEST)
     }
 }
 

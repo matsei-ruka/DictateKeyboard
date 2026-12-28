@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.LocalNavController
 import dev.patrickgold.florisboard.app.PreferenceRecovery
@@ -87,6 +88,7 @@ import dev.patrickgold.florisboard.dictate.importer.TranscribeShareActivity
 import dev.patrickgold.florisboard.dictate.data.stats.DictateStats
 import dev.patrickgold.florisboard.dictate.update.UpdateBus
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import dev.patrickgold.jetpref.datastore.model.collectAsState
 import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
 import kotlinx.coroutines.launch
@@ -131,11 +133,16 @@ fun HomeScreen() = FlorisScreen {
     content {
         val activeTheme = LocalAriannePillTheme.current
         val lifecycleOwner = LocalLifecycleOwner.current
-        var pillPermissionGranted by remember { mutableStateOf(isOverlayServiceEnabled(context)) }
+        val lite = BuildConfig.ARIANNE_LITE
+        // Full: the floating pill needs its accessibility service. Lite has no pill; it asks instead
+        // whether the Arianne voice keyboard is enabled in Android's keyboard settings.
+        var pillPermissionGranted by remember {
+            mutableStateOf(if (lite) InputMethodUtils.isFlorisboardEnabled(context) else isOverlayServiceEnabled(context))
+        }
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
-                    pillPermissionGranted = isOverlayServiceEnabled(context)
+                    pillPermissionGranted = if (lite) InputMethodUtils.isFlorisboardEnabled(context) else isOverlayServiceEnabled(context)
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -150,11 +157,19 @@ fun HomeScreen() = FlorisScreen {
         }
 
         if (!pillPermissionGranted) {
-            FlorisWarningCard(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                text = stringRes(R.string.arianne__home_pill_permission_notice),
-                onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
-            )
+            if (lite) {
+                FlorisWarningCard(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    text = stringRes(R.string.arianne__lite_home_keyboard_notice),
+                    onClick = { InputMethodUtils.showImeEnablerActivity(context) },
+                )
+            } else {
+                FlorisWarningCard(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    text = stringRes(R.string.arianne__home_pill_permission_notice),
+                    onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
+                )
+            }
         }
 
         // Settings that could not be read at start were kept instead of written over (#383).
@@ -328,30 +343,36 @@ fun HomeScreen() = FlorisScreen {
             summaryOff = stringRes(R.string.dictate__autocorrect_summary),
         )
 
-        // Section 2: Pill & themes
-        ArianneSectionHeader(stringRes(R.string.arianne__home_section_pill))
+        // Section 2: Pill & themes (Lite has no pill: just "Themes")
+        ArianneSectionHeader(
+            stringRes(if (lite) R.string.arianne__lite_home_section_themes else R.string.arianne__home_section_pill),
+        )
         AriannePreferenceRow(
             icon = Icons.Default.Palette,
-            title = stringRes(R.string.arianne__pill_themes_title),
+            title = stringRes(if (lite) R.string.arianne__lite_themes_title else R.string.arianne__pill_themes_title),
             summary = activeTheme.displayName,
             onClick = { navController.navigate(Routes.Settings.AriannePillThemes) },
         )
-        AriannePreferenceRow(
-            icon = Icons.Default.Adjust,
-            title = stringRes(R.string.dictate__floating_button_enable_title),
-            summary = stringRes(R.string.dictate__floating_button_enable_summary),
-            onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
-        )
+        if (!lite) {
+            AriannePreferenceRow(
+                icon = Icons.Default.Adjust,
+                title = stringRes(R.string.dictate__floating_button_enable_title),
+                summary = stringRes(R.string.dictate__floating_button_enable_summary),
+                onClick = { navController.navigate(Routes.Settings.DictateFloatingButton) },
+            )
+        }
 
         // Section 3: Rewrite & actions
         ArianneSectionHeader(stringRes(R.string.arianne__home_section_actions))
-        ArianneSwitchRow(
-            pref = prefs.dictate.screenContextEnabled,
-            icon = Icons.Default.Visibility,
-            title = stringRes(R.string.arianne__screen_context_title),
-            summaryOn = stringRes(R.string.arianne__screen_context_summary),
-            summaryOff = stringRes(R.string.arianne__screen_context_summary),
-        )
+        if (!lite) {
+            ArianneSwitchRow(
+                pref = prefs.dictate.screenContextEnabled,
+                icon = Icons.Default.Visibility,
+                title = stringRes(R.string.arianne__screen_context_title),
+                summaryOn = stringRes(R.string.arianne__screen_context_summary),
+                summaryOff = stringRes(R.string.arianne__screen_context_summary),
+            )
+        }
         AriannePreferenceRow(
             icon = Icons.Default.AutoAwesome,
             title = stringRes(R.string.dictate__rewording_title),
@@ -360,8 +381,8 @@ fun HomeScreen() = FlorisScreen {
         )
         AriannePreferenceRow(
             icon = Icons.Default.Bolt,
-            title = stringRes(R.string.arianne__pill_actions_title),
-            summary = stringRes(R.string.arianne__pill_actions_summary),
+            title = stringRes(if (lite) R.string.arianne__lite_actions_title else R.string.arianne__pill_actions_title),
+            summary = stringRes(if (lite) R.string.arianne__lite_actions_summary else R.string.arianne__pill_actions_summary),
             onClick = { navController.navigate(Routes.Settings.AriannePillActions) },
         )
         AriannePreferenceRow(

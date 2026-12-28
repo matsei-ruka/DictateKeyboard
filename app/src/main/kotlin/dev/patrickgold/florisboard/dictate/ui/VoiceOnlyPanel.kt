@@ -93,6 +93,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.ime.window.findWindow
+import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisAppActivity
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -268,7 +269,10 @@ private fun ActionStrip(
     val replyLabel = stringResource(R.string.arianne__menu_draft_reply)
     val actions = buildList {
         add(StripAction(liveLabel, AriannePromptMenuUi.Glyph.LIVE, true, onLivePrompt))
-        add(StripAction(replyLabel, AriannePromptMenuUi.Glyph.REPLY, true, onDraftReply))
+        // Draft reply reads the chat on screen through the accessibility service, which Lite does not ship.
+        if (!BuildConfig.ARIANNE_LITE) {
+            add(StripAction(replyLabel, AriannePromptMenuUi.Glyph.REPLY, true, onDraftReply))
+        }
         prompts.forEach { prompt ->
             add(StripAction(prompt.name.orEmpty(), AriannePromptMenuUi.glyphFor(prompt), false) { onPrompt(prompt) })
         }
