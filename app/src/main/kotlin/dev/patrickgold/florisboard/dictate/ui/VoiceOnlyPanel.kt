@@ -176,8 +176,8 @@ fun VoiceOnlyPanel() {
             .drawBehind {
                 drawRect(colors.border, size = Size(size.width, 1.dp.toPx()))
             }
-            .padding(top = 10.dp, bottom = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(top = 4.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         ActionStrip(
             colors = colors,
@@ -277,14 +277,17 @@ private fun ActionStrip(
             add(StripAction(prompt.name.orEmpty(), AriannePromptMenuUi.glyphFor(prompt), false) { onPrompt(prompt) })
         }
     }
-    // Column-major: each column holds the item above and the one below, so the first actions read
-    // top-to-bottom, left-to-right, and one swipe reveals the rest.
-    val columns = (actions.size + 1) / 2
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val gap = 8.dp
+        val gap = 6.dp
         val side = 12.dp
         // Size the chips so about three columns fit across a phone, and a little more on wide screens.
         val visibleColumns = if (maxWidth >= 520.dp) 4 else 3
+        // A handful of actions fits on a single scrolling row; only longer lists use the two-row strip,
+        // so a short list never reserves the height of an empty second row.
+        val rows = if (actions.size <= visibleColumns) 1 else 2
+        // Column-major: each column holds the item above and the one below, so the first actions read
+        // top-to-bottom, left-to-right, and one swipe reveals the rest.
+        val columns = (actions.size + rows - 1) / rows
         val chipWidth = ((maxWidth - side * 2 - gap * (visibleColumns - 1)) / visibleColumns)
             .coerceIn(104.dp, 168.dp)
         Row(
@@ -295,13 +298,15 @@ private fun ActionStrip(
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             for (c in 0 until columns) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ActionChip(colors, actions[c], chipWidth, enabled)
-                    val below = c + columns
-                    if (below < actions.size) {
-                        ActionChip(colors, actions[below], chipWidth, enabled)
-                    } else {
-                        Spacer(Modifier.height(38.dp))
+                    if (rows == 2) {
+                        val below = c + columns
+                        if (below < actions.size) {
+                            ActionChip(colors, actions[below], chipWidth, enabled)
+                        } else {
+                            Spacer(Modifier.height(32.dp))
+                        }
                     }
                 }
             }
@@ -316,13 +321,13 @@ private fun ActionChip(
     width: Dp,
     enabled: Boolean,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     val fill = if (action.signature) colors.badgeStrong else colors.chip
     val stroke = if (action.signature) colors.accent.copy(alpha = 0.55f) else colors.hairline
     Row(
         modifier = Modifier
             .width(width)
-            .height(38.dp)
+            .height(32.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(fill)
@@ -333,8 +338,8 @@ private fun ActionChip(
     ) {
         Box(
             modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .size(24.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(if (action.signature) colors.accent.copy(alpha = 0.22f) else colors.badge),
             contentAlignment = Alignment.Center,
         ) {
@@ -342,7 +347,7 @@ private fun ActionChip(
                 painter = painterResource(action.glyph.res),
                 contentDescription = null,
                 tint = colors.iconAccent,
-                modifier = Modifier.size(17.dp),
+                modifier = Modifier.size(15.dp),
             )
         }
         Spacer(Modifier.width(7.dp))
@@ -376,7 +381,7 @@ private fun RewriteBar(colors: VoiceKeyboardColors, bar: PillBarState) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(36.dp)
+                    .height(32.dp)
                     .alpha(if (busyId == null || isThisWorking) 1f else 0.4f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (isThisWorking) colors.accent else colors.badge)
@@ -398,7 +403,7 @@ private fun RewriteBar(colors: VoiceKeyboardColors, bar: PillBarState) {
         }
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .combinedClickableSimple(enabled = bar !is PillBarState.Busy) { DictateController.dismissPillBar() },
             contentAlignment = Alignment.Center,
@@ -496,31 +501,31 @@ private fun HeroZone(
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val medallion = 84.dp
+            val medallion = 54.dp
             val ringColor = if (recording) colors.recordingRed else colors.accent
             Box(
                 modifier = Modifier
-                    .size(medallion + 22.dp)
+                    .size(medallion + 12.dp)
                     .semantics {
                         role = Role.Button
                         contentDescription = statusText
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(modifier = Modifier.size(medallion + 22.dp)) {
+                Canvas(modifier = Modifier.size(medallion + 12.dp)) {
                     val base = (medallion.toPx()) / 2f
                     if (recording) {
                         // Reactive halo that breathes with the voice, plus a pulsing ring.
-                        val halo = base + 3.dp.toPx() + level.coerceIn(0f, 1f) * 8.dp.toPx()
+                        val halo = base + 2.dp.toPx() + level.coerceIn(0f, 1f) * 3.dp.toPx()
                         drawCircle(ringColor.copy(alpha = 0.18f), radius = halo)
-                        val r = base + 2.dp.toPx() + pulse * 9.dp.toPx()
+                        val r = base + 1.5.dp.toPx() + pulse * 3.5.dp.toPx()
                         drawCircle(
                             ringColor.copy(alpha = (1f - pulse) * 0.55f),
                             radius = r,
                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
                         )
                     } else if (busy) {
-                        val r = base + 2.dp.toPx() + pulse * 9.dp.toPx()
+                        val r = base + 1.5.dp.toPx() + pulse * 3.5.dp.toPx()
                         drawCircle(
                             colors.accent.copy(alpha = (1f - pulse) * 0.6f),
                             radius = r,
@@ -529,8 +534,8 @@ private fun HeroZone(
                     }
                     drawCircle(
                         ringColor.copy(alpha = if (recording || busy) 0.95f else 0.6f),
-                        radius = base + 2.dp.toPx(),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                        radius = base + 1.5.dp.toPx(),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
                     )
                 }
                 Image(
@@ -546,7 +551,7 @@ private fun HeroZone(
                         },
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 if (recording) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(colors.recordingRed))
@@ -557,7 +562,8 @@ private fun HeroZone(
                     color = if (state is DictateController.UiState.Error &&
                         !state.neutral
                     ) colors.recordingRed else colors.ink,
-                    fontSize = 13.5.sp,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -581,7 +587,7 @@ private const val WAVE_BARS = 14
 
 @Composable
 private fun Waveform(peaks: List<Float>, color: Color) {
-    Canvas(modifier = Modifier.width(64.dp).height(40.dp)) {
+    Canvas(modifier = Modifier.width(64.dp).height(32.dp)) {
         val n = WAVE_BARS
         val gap = 2.dp.toPx()
         val barW = (size.width - gap * (n - 1)) / n
@@ -621,7 +627,7 @@ private fun RoundControl(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .background(colors.keyFill)
             .border(1.dp, colors.hairline, CircleShape)
@@ -652,7 +658,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(46.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(38.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -660,10 +666,10 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         val kbLabel = stringResource(R.string.arianne__voice_kb_keyboard)
         Row(
             modifier = Modifier
-                .height(42.dp)
-                .clip(RoundedCornerShape(21.dp))
+                .height(36.dp)
+                .clip(RoundedCornerShape(18.dp))
                 .background(colors.badge)
-                .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(21.dp))
+                .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = kbLabel,
@@ -704,7 +710,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
             val langDesc = stringResource(R.string.arianne__voice_kb_language)
             Box(
                 modifier = Modifier
-                    .height(38.dp)
+                    .height(34.dp)
                     .widthIn(min = 42.dp)
                     .clip(RoundedCornerShape(19.dp))
                     .background(colors.keyFill)
@@ -752,7 +758,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         val backspaceDesc = stringResource(R.string.arianne__voice_kb_backspace)
         Box(
             modifier = Modifier
-                .size(width = 46.dp, height = 38.dp)
+                .size(width = 46.dp, height = 34.dp)
                 .clip(RoundedCornerShape(19.dp))
                 .background(colors.keyFill)
                 .border(1.dp, colors.hairline, RoundedCornerShape(19.dp))
@@ -795,7 +801,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         )
         Box(
             modifier = Modifier
-                .size(width = 54.dp, height = 38.dp)
+                .size(width = 54.dp, height = 34.dp)
                 .clip(RoundedCornerShape(19.dp))
                 .background(colors.accent)
                 .combinedClickable(role = Role.Button, onClickLabel = enterDesc) {
@@ -837,7 +843,7 @@ private fun UtilityKey(
 ) {
     Box(
         modifier = Modifier
-            .size(width = 42.dp, height = 38.dp)
+            .size(width = 42.dp, height = 34.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(colors.keyFill)
             .border(1.dp, colors.hairline, RoundedCornerShape(19.dp))

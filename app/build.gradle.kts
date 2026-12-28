@@ -105,6 +105,8 @@ configure<ApplicationExtension> {
         create("full") {
             dimension = "distribution"
             isDefault = true
+            versionCode = 10
+            versionName = "0.1.9"
             buildConfigField("boolean", "ARIANNE_LITE", "false")
             buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-update.json\"")
         }
