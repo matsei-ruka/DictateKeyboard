@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -121,9 +122,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Arianne's voice keyboard: what the keyboard window shows instead of the typing keyboard and the
  * Smartbar. Dressed in the active pill theme, top to bottom:
- *  - a two-row, horizontally scrolling strip with every action of the pill's long-press menu
- *    (Live prompt, Draft reply and all saved prompts/snippets, each with its menu icon);
- *  - the theme's medallion as the microphone, with the live status, timer and waveform;
+ *  - the theme's medallion as the microphone, flanked by the actions of the pill's long-press menu:
+ *    Live prompt and Draft reply on the left, saved prompts/snippets on the right (each side scrolls
+ *    sideways when there are more). While recording or processing the sides show Cancel, the timer,
+ *    the waveform and the progress instead;
  *  - a utility bar with a prominent "Keyboard" button that returns to the previous keyboard in one
  *    tap (hold it to pick any keyboard), the language chip, settings, backspace and Enter/Send.
  */
@@ -179,23 +181,6 @@ fun VoiceOnlyPanel() {
             .padding(top = 4.dp, bottom = 2.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        ActionStrip(
-            colors = colors,
-            prompts = prompts,
-            enabled = idle,
-            onLivePrompt = {
-                snapshotScreen()
-                DictateController.startLivePrompt(context, DictateController.OutputTarget.IME)
-            },
-            onDraftReply = {
-                snapshotScreen()
-                DictateController.draftReply(context, DictateController.OutputTarget.IME)
-            },
-            onPrompt = { prompt ->
-                DictateController.applyPrompt(context, prompt, target = DictateController.OutputTarget.IME)
-            },
-        )
-
         if (bar !is PillBarState.Hidden) {
             RewriteBar(colors = colors, bar = bar)
         }
@@ -208,6 +193,19 @@ fun VoiceOnlyPanel() {
             livePrompt = livePrompt,
             recording = recording,
             busy = busy,
+            prompts = prompts,
+            actionsEnabled = idle,
+            onLivePrompt = {
+                snapshotScreen()
+                DictateController.startLivePrompt(context, DictateController.OutputTarget.IME)
+            },
+            onDraftReply = {
+                snapshotScreen()
+                DictateController.draftReply(context, DictateController.OutputTarget.IME)
+            },
+            onPrompt = { prompt ->
+                DictateController.applyPrompt(context, prompt, target = DictateController.OutputTarget.IME)
+            },
         )
 
         UtilityBar(context = context, colors = colors)
@@ -247,8 +245,6 @@ private class VoiceKeyboardColors(val theme: AriannePillTheme) {
     }
 }
 
-// --- Top action strip -----------------------------------------------------------------------------
-
 private class StripAction(
     val label: String,
     val glyph: AriannePromptMenuUi.Glyph,
@@ -257,89 +253,33 @@ private class StripAction(
 )
 
 @Composable
-private fun ActionStrip(
-    colors: VoiceKeyboardColors,
-    prompts: List<PromptModel>,
-    enabled: Boolean,
-    onLivePrompt: () -> Unit,
-    onDraftReply: () -> Unit,
-    onPrompt: (PromptModel) -> Unit,
-) {
-    val liveLabel = stringResource(R.string.quick_action__dictate_live_prompt)
-    val replyLabel = stringResource(R.string.arianne__menu_draft_reply)
-    val actions = buildList {
-        add(StripAction(liveLabel, AriannePromptMenuUi.Glyph.LIVE, true, onLivePrompt))
-        // Draft reply reads the chat on screen through the accessibility service, which Lite does not ship.
-        if (!BuildConfig.ARIANNE_LITE) {
-            add(StripAction(replyLabel, AriannePromptMenuUi.Glyph.REPLY, true, onDraftReply))
-        }
-        prompts.forEach { prompt ->
-            add(StripAction(prompt.name.orEmpty(), AriannePromptMenuUi.glyphFor(prompt), false) { onPrompt(prompt) })
-        }
-    }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val gap = 6.dp
-        val side = 12.dp
-        // Size the chips so about three columns fit across a phone, and a little more on wide screens.
-        val visibleColumns = if (maxWidth >= 520.dp) 4 else 3
-        // A handful of actions fits on a single scrolling row; only longer lists use the two-row strip,
-        // so a short list never reserves the height of an empty second row.
-        val rows = if (actions.size <= visibleColumns) 1 else 2
-        // Column-major: each column holds the item above and the one below, so the first actions read
-        // top-to-bottom, left-to-right, and one swipe reveals the rest.
-        val columns = (actions.size + rows - 1) / rows
-        val chipWidth = ((maxWidth - side * 2 - gap * (visibleColumns - 1)) / visibleColumns)
-            .coerceIn(104.dp, 168.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = side),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            for (c in 0 until columns) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ActionChip(colors, actions[c], chipWidth, enabled)
-                    if (rows == 2) {
-                        val below = c + columns
-                        if (below < actions.size) {
-                            ActionChip(colors, actions[below], chipWidth, enabled)
-                        } else {
-                            Spacer(Modifier.height(32.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ActionChip(
     colors: VoiceKeyboardColors,
     action: StripAction,
     width: Dp,
     enabled: Boolean,
+    iconOnly: Boolean = false,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(15.dp)
     val fill = if (action.signature) colors.badgeStrong else colors.chip
     val stroke = if (action.signature) colors.accent.copy(alpha = 0.55f) else colors.hairline
     Row(
         modifier = Modifier
             .width(width)
-            .height(32.dp)
+            .height(SideChipHeight)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(shape)
             .background(fill)
             .border(1.dp, stroke, shape)
-            .combinedClickable(enabled = enabled, role = Role.Button, onClick = action.onClick)
-            .padding(start = 5.dp, end = 10.dp),
+            .combinedClickable(enabled = enabled, role = Role.Button, onClickLabel = action.label, onClick = action.onClick)
+            .padding(start = if (iconOnly) 0.dp else 4.dp, end = if (iconOnly) 0.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.Start,
     ) {
         Box(
             modifier = Modifier
-                .size(24.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .size(22.dp)
+                .clip(RoundedCornerShape(7.dp))
                 .background(if (action.signature) colors.accent.copy(alpha = 0.22f) else colors.badge),
             contentAlignment = Alignment.Center,
         ) {
@@ -347,18 +287,20 @@ private fun ActionChip(
                 painter = painterResource(action.glyph.res),
                 contentDescription = null,
                 tint = colors.iconAccent,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(14.dp),
             )
         }
-        Spacer(Modifier.width(7.dp))
-        Text(
-            text = action.label,
-            color = if (action.signature) colors.ink else colors.chipText,
-            fontSize = 12.5.sp,
-            fontWeight = if (action.signature) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (!iconOnly) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = action.label,
+                color = if (action.signature) colors.ink else colors.chipText,
+                fontSize = 12.sp,
+                fontWeight = if (action.signature) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -381,7 +323,7 @@ private fun RewriteBar(colors: VoiceKeyboardColors, bar: PillBarState) {
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(32.dp)
+                    .height(30.dp)
                     .alpha(if (busyId == null || isThisWorking) 1f else 0.4f)
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (isThisWorking) colors.accent else colors.badge)
@@ -403,7 +345,7 @@ private fun RewriteBar(colors: VoiceKeyboardColors, bar: PillBarState) {
         }
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(30.dp)
                 .clip(CircleShape)
                 .combinedClickableSimple(enabled = bar !is PillBarState.Busy) { DictateController.dismissPillBar() },
             contentAlignment = Alignment.Center,
@@ -424,7 +366,11 @@ private fun Modifier.combinedClickableSimple(enabled: Boolean, onClick: () -> Un
         Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick),
     )
 
-// --- Centre hero: medallion microphone + live status ---------------------------------------------
+
+// --- Centre stage: medallion flanked by the actions ------------------------------------------------
+
+private val SideChipHeight = 30.dp
+private val SideRowGap = 4.dp
 
 @Composable
 private fun HeroZone(
@@ -435,6 +381,11 @@ private fun HeroZone(
     livePrompt: Boolean,
     recording: Boolean,
     busy: Boolean,
+    prompts: List<PromptModel>,
+    actionsEnabled: Boolean,
+    onLivePrompt: () -> Unit,
+    onDraftReply: () -> Unit,
+    onPrompt: (PromptModel) -> Unit,
 ) {
     val inf = rememberInfiniteTransition(label = "arianneKeyboardPulse")
     val pulse by inf.animateFloat(
@@ -466,11 +417,15 @@ private fun HeroZone(
         }
     }
 
+    val timer = if (state is DictateController.UiState.Recording) {
+        val elapsed = state.accumulatedMs + if (state.paused) 0L else (nowMs - state.startedAtMs).coerceAtLeast(0L)
+        val secs = elapsed / 1000
+        "%d:%02d".format(secs / 60, secs % 60)
+    } else {
+        ""
+    }
     val statusText = when (state) {
         is DictateController.UiState.Recording -> {
-            val elapsed = state.accumulatedMs + if (state.paused) 0L else (nowMs - state.startedAtMs).coerceAtLeast(0L)
-            val secs = elapsed / 1000
-            val timer = "%d:%02d".format(secs / 60, secs % 60)
             val label = if (livePrompt) {
                 stringResource(R.string.arianne__voice_kb_listening_live)
             } else {
@@ -483,13 +438,39 @@ private fun HeroZone(
         is DictateController.UiState.Error -> state.message
         else -> stringResource(R.string.dictate__voice_panel_record)
     }
+    val error = state as? DictateController.UiState.Error
+
+    // Actions live beside the medallion: Live prompt and Draft reply on the left, saved prompts on the
+    // right. Each side uses two rows once it holds more than one action, and scrolls sideways for more.
+    val liveLabel = stringResource(R.string.quick_action__dictate_live_prompt)
+    val replyLabel = stringResource(R.string.arianne__menu_draft_reply)
+    val leftActions = buildList {
+        add(StripAction(liveLabel, AriannePromptMenuUi.Glyph.LIVE, true, onLivePrompt))
+        // Draft reply reads the chat on screen through the accessibility service, which Lite does not ship.
+        if (!BuildConfig.ARIANNE_LITE) {
+            add(StripAction(replyLabel, AriannePromptMenuUi.Glyph.REPLY, true, onDraftReply))
+        }
+    }
+    val rightActions = prompts.map { prompt ->
+        StripAction(prompt.name.orEmpty(), AriannePromptMenuUi.glyphFor(prompt), false) { onPrompt(prompt) }
+    }
+    val twoRows = leftActions.size > 1 || rightActions.size > 1
+    val rows = if (twoRows) 2 else 1
+    val medallion = 46.dp
+    val ringBox = medallion + 8.dp
+    val sidesHeight = if (twoRows) SideChipHeight * 2 + SideRowGap else SideChipHeight
+    val stageHeight = maxOf(ringBox, sidesHeight)
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+            .height(stageHeight),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Left slot: Cancel while recording.
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        // Left side: Live prompt / Draft reply while idle, Cancel while recording.
+        Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
             if (recording) {
                 RoundControl(
                     colors = colors,
@@ -497,88 +478,172 @@ private fun HeroZone(
                     description = stringResource(R.string.arianne__voice_kb_cancel),
                     onClick = { DictateController.cancelRecording() },
                 )
+            } else if (!busy) {
+                SideActions(
+                    colors = colors,
+                    actions = leftActions,
+                    rows = rows,
+                    enabled = actionsEnabled,
+                    alignToMic = Alignment.End,
+                )
             }
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val medallion = 54.dp
-            val ringColor = if (recording) colors.recordingRed else colors.accent
-            Box(
-                modifier = Modifier
-                    .size(medallion + 12.dp)
-                    .semantics {
-                        role = Role.Button
-                        contentDescription = statusText
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(modifier = Modifier.size(medallion + 12.dp)) {
-                    val base = (medallion.toPx()) / 2f
-                    if (recording) {
-                        // Reactive halo that breathes with the voice, plus a pulsing ring.
-                        val halo = base + 2.dp.toPx() + level.coerceIn(0f, 1f) * 3.dp.toPx()
-                        drawCircle(ringColor.copy(alpha = 0.18f), radius = halo)
-                        val r = base + 1.5.dp.toPx() + pulse * 3.5.dp.toPx()
-                        drawCircle(
-                            ringColor.copy(alpha = (1f - pulse) * 0.55f),
-                            radius = r,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
-                        )
-                    } else if (busy) {
-                        val r = base + 1.5.dp.toPx() + pulse * 3.5.dp.toPx()
-                        drawCircle(
-                            colors.accent.copy(alpha = (1f - pulse) * 0.6f),
-                            radius = r,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
-                        )
-                    }
+        val ringColor = if (recording) colors.recordingRed else colors.accent
+        Box(
+            modifier = Modifier
+                .size(ringBox)
+                .semantics {
+                    role = Role.Button
+                    contentDescription = statusText
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.size(ringBox)) {
+                val base = (medallion.toPx()) / 2f
+                if (recording) {
+                    // Reactive halo that breathes with the voice, plus a pulsing ring.
+                    val halo = base + 1.5.dp.toPx() + level.coerceIn(0f, 1f) * 2.dp.toPx()
+                    drawCircle(ringColor.copy(alpha = 0.18f), radius = halo)
+                    val r = base + 1.dp.toPx() + pulse * 2.dp.toPx()
                     drawCircle(
-                        ringColor.copy(alpha = if (recording || busy) 0.95f else 0.6f),
-                        radius = base + 1.5.dp.toPx(),
+                        ringColor.copy(alpha = (1f - pulse) * 0.55f),
+                        radius = r,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
+                    )
+                } else if (busy) {
+                    val r = base + 1.dp.toPx() + pulse * 2.dp.toPx()
+                    drawCircle(
+                        colors.accent.copy(alpha = (1f - pulse) * 0.6f),
+                        radius = r,
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
                     )
                 }
-                Image(
-                    painter = painterResource(AriannePromptMenuUi.medallionFor(theme)),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(medallion)
-                        .clip(CircleShape)
-                        .combinedClickable(role = Role.Button) {
-                            if (state is DictateController.UiState.Error) DictateController.clearError()
-                            DictateController.onMicClick(context, DictateController.OutputTarget.IME)
-                        },
+                drawCircle(
+                    ringColor.copy(alpha = if (recording || busy) 0.95f else 0.6f),
+                    radius = base + 1.dp.toPx(),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()),
                 )
             }
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                if (recording) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(colors.recordingRed))
-                    Spacer(Modifier.width(6.dp))
+            Image(
+                painter = painterResource(AriannePromptMenuUi.medallionFor(theme)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(medallion)
+                    .clip(CircleShape)
+                    .combinedClickable(role = Role.Button) {
+                        if (state is DictateController.UiState.Error) DictateController.clearError()
+                        DictateController.onMicClick(context, DictateController.OutputTarget.IME)
+                    },
+            )
+        }
+
+        // Right side: saved prompts while idle, waveform + timer while recording, progress while working.
+        Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            when {
+                recording -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(colors.recordingRed))
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = timer,
+                            color = colors.ink,
+                            fontSize = 13.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Waveform(peaks = peaks, color = colors.accent)
                 }
-                Text(
-                    text = statusText,
-                    color = if (state is DictateController.UiState.Error &&
-                        !state.neutral
-                    ) colors.recordingRed else colors.ink,
-                    fontSize = 12.5.sp,
-                    lineHeight = 16.sp,
+                busy -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    WorkingDots(color = colors.accent, phase = pulse)
+                    Text(
+                        text = statusText,
+                        color = colors.ink,
+                        fontSize = 12.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                error != null -> Text(
+                    text = error.message,
+                    color = if (error.neutral) colors.inkSoft else colors.recordingRed,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(max = 220.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                else -> SideActions(
+                    colors = colors,
+                    actions = rightActions,
+                    rows = rows,
+                    enabled = actionsEnabled,
+                    alignToMic = Alignment.Start,
                 )
             }
         }
+    }
+}
 
-        // Right slot: waveform while recording, animated dots while working.
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            when {
-                recording -> Waveform(peaks = peaks, color = colors.accent)
-                busy -> WorkingDots(color = colors.accent, phase = pulse)
+/** One side of the medallion: one or two rows of chips, scrolling sideways when there are more. */
+@Composable
+private fun SideActions(
+    colors: VoiceKeyboardColors,
+    actions: List<StripAction>,
+    rows: Int,
+    enabled: Boolean,
+    alignToMic: Alignment.Horizontal,
+) {
+    if (actions.isEmpty()) return
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val gap = 4.dp
+        val columns = (actions.size + rows - 1) / rows
+        // Very narrow sides (small phones, large display size) fall back to icon-only chips.
+        val iconOnly = maxWidth < 72.dp
+        // Leave a sliver of the next column visible when there is more to scroll to.
+        val chipWidth = if (columns > 1) (maxWidth - 12.dp).coerceAtLeast(36.dp) else maxWidth
+        // Keep the chips next to the medallion: the scrolling row wraps its content and is pushed
+        // towards the mic when it is narrower than the side.
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = if (alignToMic == Alignment.End) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (c in 0 until columns) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(SideRowGap),
+                    horizontalAlignment = alignToMic,
+                ) {
+                    ActionChip(colors, actions[c + 0 * columns], chipWidth, enabled, iconOnly)
+                    if (rows == 2) {
+                        val below = c + columns
+                        if (below < actions.size) {
+                            ActionChip(colors, actions[below], chipWidth, enabled, iconOnly)
+                        } else {
+                            Spacer(Modifier.height(SideChipHeight))
+                        }
+                    }
+                }
             }
+        }
         }
     }
 }
@@ -658,7 +723,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(38.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).height(36.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -666,10 +731,10 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         val kbLabel = stringResource(R.string.arianne__voice_kb_keyboard)
         Row(
             modifier = Modifier
-                .height(36.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .height(32.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(colors.badge)
-                .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = kbLabel,
@@ -710,7 +775,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
             val langDesc = stringResource(R.string.arianne__voice_kb_language)
             Box(
                 modifier = Modifier
-                    .height(34.dp)
+                    .height(32.dp)
                     .widthIn(min = 42.dp)
                     .clip(RoundedCornerShape(19.dp))
                     .background(colors.keyFill)
@@ -758,7 +823,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         val backspaceDesc = stringResource(R.string.arianne__voice_kb_backspace)
         Box(
             modifier = Modifier
-                .size(width = 46.dp, height = 34.dp)
+                .size(width = 46.dp, height = 32.dp)
                 .clip(RoundedCornerShape(19.dp))
                 .background(colors.keyFill)
                 .border(1.dp, colors.hairline, RoundedCornerShape(19.dp))
@@ -801,7 +866,7 @@ private fun UtilityBar(context: Context, colors: VoiceKeyboardColors) {
         )
         Box(
             modifier = Modifier
-                .size(width = 54.dp, height = 34.dp)
+                .size(width = 54.dp, height = 32.dp)
                 .clip(RoundedCornerShape(19.dp))
                 .background(colors.accent)
                 .combinedClickable(role = Role.Button, onClickLabel = enterDesc) {
@@ -843,7 +908,7 @@ private fun UtilityKey(
 ) {
     Box(
         modifier = Modifier
-            .size(width = 42.dp, height = 34.dp)
+            .size(width = 42.dp, height = 32.dp)
             .clip(RoundedCornerShape(19.dp))
             .background(colors.keyFill)
             .border(1.dp, colors.hairline, RoundedCornerShape(19.dp))
