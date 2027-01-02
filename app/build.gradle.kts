@@ -34,6 +34,10 @@ val projectTargetSdk: String by project
 val projectCompileSdk: String by project
 val projectVersionCode: String by project
 val projectVersionName: String by project
+val arianneLitePlayApplicationId: String by project
+val arianneLitePlayVersionCode: String by project
+val arianneLitePlayVersionName: String by project
+
 val projectVersionNameSuffix = projectVersionName.substringAfter("-", "").let { suffix ->
     if (suffix.isNotEmpty()) {
         "-$suffix"
@@ -109,6 +113,7 @@ configure<ApplicationExtension> {
             versionName = "0.1.10"
             buildConfigField("boolean", "ARIANNE_LITE", "false")
             buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-update.json\"")
+            buildConfigField("boolean", "ARIANNE_PLAY", "false")
         }
         create("lite") {
             dimension = "distribution"
@@ -118,6 +123,20 @@ configure<ApplicationExtension> {
             versionName = "0.1.0"
             buildConfigField("boolean", "ARIANNE_LITE", "true")
             buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-lite-update.json\"")
+            buildConfigField("boolean", "ARIANNE_PLAY", "false")
+        }
+        // "litePlay" is Lite for Google Play: same code and UI as lite, but the self-updater is off
+        // (BuildConfig.ARIANNE_PLAY) and REQUEST_INSTALL_PACKAGES is removed, because Play forbids apps
+        // from updating themselves. Its application id is set in one place, gradle.properties
+        // (arianneLitePlayApplicationId), since the final package name is still open.
+        create("litePlay") {
+            dimension = "distribution"
+            applicationId = arianneLitePlayApplicationId
+            versionCode = arianneLitePlayVersionCode.toInt()
+            versionName = arianneLitePlayVersionName
+            buildConfigField("boolean", "ARIANNE_LITE", "true")
+            buildConfigField("String", "ARIANNE_UPDATE_MANIFEST", "\"arianne-lite-update.json\"")
+            buildConfigField("boolean", "ARIANNE_PLAY", "true")
         }
     }
 
@@ -396,6 +415,12 @@ androidComponents {
     onVariants(selector().withFlavor("distribution" to "lite").withBuildType("release")) { variant ->
         variant.outputs.forEach { output ->
             output.versionName.set("0.1.0-ariannelite1")
+        }
+    }
+    // The Play build shows a plain version name, without the GitHub channel suffix.
+    onVariants(selector().withFlavor("distribution" to "litePlay")) { variant ->
+        variant.outputs.forEach { output ->
+            output.versionName.set(arianneLitePlayVersionName)
         }
     }
 }

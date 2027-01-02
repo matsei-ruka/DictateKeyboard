@@ -8,6 +8,7 @@
 package dev.patrickgold.florisboard.dictate.update
 
 import android.content.Context
+import dev.patrickgold.florisboard.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,17 +24,20 @@ object UpdateActions {
     private var installWhenPermitted = false
 
     fun check(context: Context) {
+        if (BuildConfig.ARIANNE_PLAY) return
         val app = context.applicationContext
         UpdateLog.load(app)
         scope.launch { UpdateCoordinator(app).check(manual = true) }
     }
 
     fun restore(context: Context) {
+        if (BuildConfig.ARIANNE_PLAY) return
         val app = context.applicationContext
         scope.launch { UpdateCoordinator(app).restore() }
     }
 
     fun accept(context: Context) {
+        if (BuildConfig.ARIANNE_PLAY) return
         val app = context.applicationContext
         scope.launch {
             when (val result = UpdateCoordinator(app).install()) {

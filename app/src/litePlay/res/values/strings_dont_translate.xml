@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Google Play build of Arianne Lite: the in-app privacy policy link points to Arianne Lite's own
+      policy instead of the upstream Dictate Keyboard policy.
+    -->
+    <string name="florisboard__privacy_policy_url" translatable="false">https://github.com/matsei-ruka/DictateKeyboard/blob/spinoff/arianne/docs/arianne-lite-privacy-policy.md</string>
+</resources>

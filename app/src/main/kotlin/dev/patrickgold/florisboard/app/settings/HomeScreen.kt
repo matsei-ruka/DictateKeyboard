@@ -208,9 +208,9 @@ fun HomeScreen() = FlorisScreen {
             }
         }
 
-        // Update available banner
+        // Update available banner. The Google Play build has no self-updater; Play updates it.
         val updateOffer by UpdateBus.offer.collectAsState()
-        updateOffer?.let { offer ->
+        if (!BuildConfig.ARIANNE_PLAY) updateOffer?.let { offer ->
             Card(
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -418,11 +418,13 @@ fun HomeScreen() = FlorisScreen {
             summary = stringRes(R.string.arianne__onboarding_summary),
             onClick = { navController.navigate(Routes.Settings.ArianneOnboarding) },
         )
-        AriannePreferenceRow(
-            icon = Icons.Default.SystemUpdate,
-            title = stringRes(R.string.dictate__updates_title),
-            onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
-        )
+        if (!BuildConfig.ARIANNE_PLAY) {
+            AriannePreferenceRow(
+                icon = Icons.Default.SystemUpdate,
+                title = stringRes(R.string.dictate__updates_title),
+                onClick = { navController.navigate(Routes.Settings.DictateUpdates) },
+            )
+        }
         AriannePreferenceRow(
             icon = Icons.Outlined.Build,
             title = stringRes(R.string.settings__other__title),

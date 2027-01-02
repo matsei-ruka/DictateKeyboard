@@ -30,6 +30,8 @@ object UpdateScheduler {
     private var lastRunElapsed = Long.MIN_VALUE
 
     fun maybeCheck(context: Context, force: Boolean = false) {
+        // Google Play builds are updated by Play only; the self-updater never runs there.
+        if (dev.patrickgold.florisboard.BuildConfig.ARIANNE_PLAY) return
         val app = context.applicationContext
         val now = android.os.SystemClock.elapsedRealtime()
         synchronized(this) {

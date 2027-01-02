@@ -172,7 +172,8 @@ class FlorisAppActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra(dev.patrickgold.florisboard.dictate.update.UpdateActionReceiver.EXTRA_INSTALL_UPDATE, false)) {
+        if (!dev.patrickgold.florisboard.BuildConfig.ARIANNE_PLAY &&
+            intent.getBooleanExtra(dev.patrickgold.florisboard.dictate.update.UpdateActionReceiver.EXTRA_INSTALL_UPDATE, false)) {
             dev.patrickgold.florisboard.dictate.update.UpdateActions.accept(this)
             return
         }

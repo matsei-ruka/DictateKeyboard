@@ -180,5 +180,8 @@ object SettingsSearchIndex {
         }
     } else {
         allEntries
+    }.let { entries ->
+        // The Google Play build is updated by Play, so the Updates screen is not offered.
+        if (BuildConfig.ARIANNE_PLAY) entries.filterNot { it.route == Routes.Settings.DictateUpdates } else entries
     }
 }
